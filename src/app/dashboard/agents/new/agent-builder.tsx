@@ -9,6 +9,7 @@ import { AvatarPortrait } from "../../dashboard-ui";
 import { avatars } from "../../mock-data";
 import { findStoredAgent, upsertStoredAgent, removeStoredAgent, type FrontendAgent, type StoredBuilderState } from "../agent-storage";
 import { WidgetLauncherPreview } from "../widget-launcher-preview";
+import { AdConnectionsPanel } from "../ad-connections";
 
 type BuilderStep = 1 | 2 | 3 | 4;
 type ScanState = "idle" | "scanning" | "ready";
@@ -408,6 +409,7 @@ export function AgentBuilder({ initialAvatarId, initialSource, resumeAgentId }: 
           <label className="ruh-form-field"><span>Most important result</span><select value={outcome} onChange={(event) => setOutcome(event.target.value)}><option>Help visitors purchase</option><option>Capture qualified leads</option><option>Book meetings</option><option>Resolve support questions</option><option>Guide product onboarding</option></select></label>
           <label className="ruh-form-field"><span>Main language</span><select value={language} onChange={(event) => setLanguage(event.target.value)}><option>English</option><option>Spanish</option><option>Arabic</option><option>Urdu</option><option>French</option><option>German</option></select></label>
         </div>
+        <AdConnectionsPanel />
         {scanState === "ready" ? <div className="ruh-inline-success"><Icon name="check" width="17" height="17" /><div><strong>Website ready</strong><small>Pages scanned and business profile created.</small></div></div> : null}
         {scanError ? <div className="ruh-inline-error" role="alert"><div><strong>Scan failed</strong><small>{scanError}</small></div></div> : null}
         <div className="ruh-builder-footer"><span>{saveLabel}</span><button className="ruh-primary-button" type="button" disabled={!website.trim()} onClick={() => scanState === "ready" ? goForward(2) : scanWebsite()}>{scanState === "ready" ? "Continue" : "Scan website & continue"}<Icon name="arrow" width="15" height="15" /></button></div>

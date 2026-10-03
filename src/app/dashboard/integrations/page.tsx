@@ -3,9 +3,12 @@
 import { useCallback, useMemo, useState } from "react";
 import { PageHeader } from "../dashboard-ui";
 import { useDialogFocus } from "../use-dialog-focus";
+import { adProviders, useAdConnections, type AdProviderId } from "../agents/ad-connections";
+import { IntegrationLogo } from "../integration-logo";
 
 type IntegrationCategory =
   | "Website"
+  | "Advertising"
   | "Commerce"
   | "CRM"
   | "Scheduling"
@@ -38,6 +41,26 @@ const initialIntegrations: Integration[] = [
     lastSync: "Event received 2 minutes ago",
     events: ["Page views", "Product views", "Cart updates", "Purchases"],
     actions: ["Open links", "Update cart", "Start checkout"],
+  },
+  {
+    id: "meta-ads",
+    name: "Meta Ads",
+    mark: "M",
+    category: "Advertising",
+    description: "Bring Facebook and Instagram campaign, creative, and promoted product context into each session.",
+    status: "available",
+    events: ["Campaign source", "Ad set", "Creative", "Promoted product"],
+    actions: ["Brief the agent", "Attribute outcomes"],
+  },
+  {
+    id: "google-ads",
+    name: "Google Ads",
+    mark: "G",
+    category: "Advertising",
+    description: "Use Search, Shopping, Display, Performance Max, and YouTube campaign context.",
+    status: "available",
+    events: ["Campaign", "Ad group", "Search term", "Landing page"],
+    actions: ["Brief the agent", "Attribute outcomes"],
   },
   {
     id: "shopify",
@@ -119,6 +142,7 @@ const categories: Array<"All" | "Connected" | IntegrationCategory> = [
   "All",
   "Connected",
   "Website",
+  "Advertising",
   "Commerce",
   "CRM",
   "Scheduling",
@@ -129,6 +153,7 @@ const categories: Array<"All" | "Connected" | IntegrationCategory> = [
 
 export default function IntegrationsPage() {
   const [integrations, setIntegrations] = useState(initialIntegrations);
+  const { connections: adConnections, connectingId, connect: connectAdProvider, disconnect: disconnectAdProvider } = useAdConnections();
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<(typeof categories)[number]>("All");
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -137,9 +162,20 @@ export default function IntegrationsPage() {
   const closeIntegration = useCallback(() => setSelectedId(null), []);
   const integrationDialogRef = useDialogFocus(Boolean(selectedId), closeIntegration);
 
+  const resolvedIntegrations = useMemo(() => integrations.map((integration) => {
+    if (integration.id !== "meta-ads" && integration.id !== "google-ads") return integration;
+    const connection = adConnections[integration.id];
+    return {
+      ...integration,
+      status: connection.connected ? "connected" as const : "available" as const,
+      account: connection.account,
+      lastSync: connection.lastSync,
+    };
+  }), [adConnections, integrations]);
+
   const visibleIntegrations = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
-    return integrations.filter((integration) => {
+    return resolvedIntegrations.filter((integration) => {
       const matchesQuery =
         !normalizedQuery ||
         `${integration.name} ${integration.category} ${integration.description}`
@@ -152,12 +188,24 @@ export default function IntegrationsPage() {
           : integration.category === category);
       return matchesQuery && matchesCategory;
     });
-  }, [category, integrations, query]);
+  }, [category, query, resolvedIntegrations]);
 
   const selectedIntegration =
-    integrations.find((integration) => integration.id === selectedId) ?? null;
+    resolvedIntegrations.find((integration) => integration.id === selectedId) ?? null;
 
-  function toggleConnection(id: string) {
+  async function toggleConnection(id: string) {
+    if (id === "meta-ads" || id === "google-ads") {
+      const providerId = id as AdProviderId;
+      const provider = adProviders.find((item) => item.id === providerId);
+      if (adConnections[providerId].connected) {
+        disconnectAdProvider(providerId);
+        setNotice(`${provider?.name ?? "Ad account"} disconnected. Campaign context is now paused.`);
+      } else {
+        await connectAdProvider(providerId);
+        setNotice(`${provider?.name ?? "Ad account"} connected. Campaign context and attribution are ready.`);
+      }
+      return;
+    }
     setIntegrations((current) =>
       current.map((integration) => {
         if (integration.id !== id) return integration;
@@ -205,8 +253,8 @@ export default function IntegrationsPage() {
         <div>
           <span className="ruh-health-indicator is-healthy" aria-hidden="true" />
           <div>
-            <strong>{integrations.filter((item) => item.status === "connected").length} systems connected</strong>
-            <p>Website context, commerce events, and CRM actions are flowing normally.</p>
+            <strong>{resolvedIntegrations.filter((item) => item.status === "connected").length} systems connected</strong>
+            <p>Website context, ad attribution, commerce events, and CRM actions are flowing normally.</p>
           </div>
         </div>
         <span>Last checked just now</span>
@@ -242,17 +290,19 @@ export default function IntegrationsPage() {
           <div className="ruh-integration-grid">
             {visibleIntegrations.map((integration) => {
               const connected = integration.status === "connected";
+              const connecting = connectingId === integration.id;
               return (
                 <article className="ruh-integration-card" key={integration.id}>
                   <div className="ruh-integration-card-head">
-                    <span className="ruh-integration-mark" aria-hidden="true">{integration.mark}</span>
+                    <span className="ruh-integration-mark" aria-hidden="true"><IntegrationLogo id={integration.id} /></span>
                     <button
                       className={`ruh-switch${connected ? " is-on" : ""}`}
                       type="button"
                       role="switch"
                       aria-checked={connected}
                       aria-label={`${connected ? "Disconnect" : "Connect"} ${integration.name}`}
-                      onClick={() => toggleConnection(integration.id)}
+                      disabled={connecting}
+                      onClick={() => void toggleConnection(integration.id)}
                     >
                       <span />
                     </button>
@@ -269,7 +319,7 @@ export default function IntegrationsPage() {
                     <small>{integration.account ?? "Not connected"}</small>
                   </div>
                   <button className="ruh-card-action" type="button" onClick={() => setSelectedId(integration.id)}>
-                    {connected ? "Configure" : "View setup"}
+                    {connecting ? "Connecting…" : connected ? "Configure" : "View setup"}
                   </button>
                 </article>
               );
@@ -299,7 +349,7 @@ export default function IntegrationsPage() {
           >
             <div className="ruh-modal-header">
               <div className="ruh-integration-title">
-                <span className="ruh-integration-mark" aria-hidden="true">{selectedIntegration.mark}</span>
+                <span className="ruh-integration-mark" aria-hidden="true"><IntegrationLogo id={selectedIntegration.id} /></span>
                 <div>
                   <p>{selectedIntegration.category}</p>
                   <h2 id="integration-title">{selectedIntegration.name}</h2>
@@ -333,13 +383,13 @@ export default function IntegrationsPage() {
                   <button className="ruh-secondary-button" type="button" onClick={testConnection} disabled={testing}>
                     {testing ? "Testing…" : "Test connection"}
                   </button>
-                  <button className="ruh-danger-button" type="button" onClick={() => { toggleConnection(selectedIntegration.id); closeIntegration(); }}>
+                  <button className="ruh-danger-button" type="button" onClick={() => { void toggleConnection(selectedIntegration.id); closeIntegration(); }}>
                     Disconnect
                   </button>
                 </>
               ) : (
-                <button className="ruh-primary-button" type="button" onClick={() => { toggleConnection(selectedIntegration.id); closeIntegration(); }}>
-                  Connect {selectedIntegration.name}
+                <button className="ruh-primary-button" type="button" disabled={connectingId === selectedIntegration.id} onClick={async () => { await toggleConnection(selectedIntegration.id); closeIntegration(); }}>
+                  {connectingId === selectedIntegration.id ? "Connecting…" : `Connect ${selectedIntegration.name}`}
                 </button>
               )}
             </div>

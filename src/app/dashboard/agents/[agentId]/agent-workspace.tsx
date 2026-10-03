@@ -12,6 +12,7 @@ import { avatars, type AgentProfile, type Conversation } from "../../mock-data";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import type { FrontendAgent } from "../agent-storage";
 import { WidgetLauncherPreview } from "../widget-launcher-preview";
+import { AdConnectionsPanel } from "../ad-connections";
 
 type WorkspaceTab = "Overview" | "Configure" | "Knowledge" | "Actions" | "Widget" | "Conversations";
 
@@ -186,6 +187,8 @@ function ConfigureTab({ agent, onUpdated }: { agent: FrontendAgent; onUpdated: (
       </div>
       <label className="ruh-form-field"><span>When the agent is unsure</span><textarea rows={3} value={instructions} onChange={(e) => { setInstructions(e.target.value); setSaveState("idle"); }} /></label>
     </section>
+
+    <AdConnectionsPanel placement="settings" />
 
     <div className="ruh-sticky-save-bar">
       <span>{saveState === "saving" ? "Saving…" : saveState === "saved" ? "All changes published" : saveState === "error" ? "Save failed — try again" : "You have unpublished changes"}</span>
