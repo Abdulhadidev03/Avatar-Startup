@@ -895,15 +895,15 @@ const roles = [
     line: "Turns comparison into clarity.",
   },
   {
-    name: avatarById("anne").name,
-    role: avatarById("anne").title,
-    imageUrl: avatarById("anne").imageUrl,
+    name: avatarById("grace").name,
+    role: avatarById("grace").title,
+    imageUrl: avatarById("grace").imageUrl,
     line: "Resolves the question in context.",
   },
   {
-    name: avatarById("gabriel").name,
-    role: avatarById("gabriel").title,
-    imageUrl: avatarById("gabriel").imageUrl,
+    name: avatarById("tomas").name,
+    role: avatarById("tomas").title,
+    imageUrl: avatarById("tomas").imageUrl,
     line: "Shows the next useful step.",
   },
 ];

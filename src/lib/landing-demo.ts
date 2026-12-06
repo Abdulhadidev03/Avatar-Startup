@@ -30,6 +30,37 @@ async function anamGet<T>(path: string, apiKey: string): Promise<T | null> {
   }
 }
 
+/**
+ * Ruhana's own default face (Sarah, a custom avatar on our Anam account).
+ * Used whenever an agent has no usable avatar, so a fallback never lands on
+ * one of Anam's stock avatars.
+ */
+export const RUHANA_DEFAULT_AVATAR_ID = "ec159d73-586b-4097-9f15-39cd89d105ff";
+
+/** True for avatars our own organisation created, false for Anam's stock library. */
+export function isOwnAvatar(avatar?: { createdByOrganizationId?: string | null } | null): boolean {
+  return Boolean(avatar?.createdByOrganizationId);
+}
+
+/**
+ * Picks the fallback avatar id from a list: the ANAM_AVATAR_ID env value only if
+ * it is one of our own avatars, then our default, then any own avatar. Stock
+ * avatars are only ever used when the account has no avatars of its own.
+ */
+export function pickFallbackAvatarId(
+  avatars: Array<{ id?: string; createdByOrganizationId?: string | null }>,
+): string | null {
+  const own = (id?: string | null) =>
+    id ? avatars.find((avatar) => avatar.id === id && isOwnAvatar(avatar))?.id : undefined;
+  return (
+    own(process.env.ANAM_AVATAR_ID) ??
+    own(RUHANA_DEFAULT_AVATAR_ID) ??
+    avatars.find((avatar) => avatar.id && isOwnAvatar(avatar))?.id ??
+    avatars.find((avatar) => avatar.id)?.id ??
+    null
+  );
+}
+
 export async function listAnamAvatars(apiKey: string): Promise<AnamAvatar[]> {
   const payload = await anamGet<unknown>("/avatars", apiKey);
   if (Array.isArray(payload)) return payload as AnamAvatar[];
@@ -92,11 +123,9 @@ export async function resolveLandingAvatar(
 
   const byId = (id?: string | null) => (id ? avatars.find((avatar) => avatar.id === id) : undefined);
 
-  const chosen =
-    byId(preferredId) ??
-    byId(process.env.ANAM_AVATAR_ID) ??
-    avatars.find((avatar) => Boolean(avatar.createdByOrganizationId)) ??
-    avatars[0];
+  // An agent's own explicit choice wins. Otherwise fall back to one of our own
+  // avatars, never to a stock one (see pickFallbackAvatarId).
+  const chosen = byId(preferredId) ?? byId(pickFallbackAvatarId(avatars));
 
   if (!chosen?.id) return null;
 

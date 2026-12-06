@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase";
+import { pickFallbackAvatarId } from "@/lib/landing-demo";
 
 type AvatarRecord = {
   id?: string;
@@ -63,23 +64,8 @@ function resolveAvatarId(
     return preferred;
   }
 
-  const environmentAvatar = process.env.ANAM_AVATAR_ID ?? null;
-  if (
-    environmentAvatar &&
-    avatars.some((avatar) => avatar.id === environmentAvatar)
-  ) {
-    return environmentAvatar;
-  }
-
-  const orgCustom =
-    avatars.find((avatar) => avatar.id && avatar.createdByOrganizationId)?.id ?? null;
-
-  return (
-    orgCustom
-    ?? avatars.find((avatar) => avatar.id)?.id
-    ?? preferred
-    ?? null
-  );
+  // Fall back to one of our own avatars, never to an Anam stock avatar.
+  return pickFallbackAvatarId(avatars) ?? preferred ?? null;
 }
 
 export async function POST(request: NextRequest) {
@@ -178,9 +164,10 @@ export async function POST(request: NextRequest) {
         const errDetails = await anamResponse.json().catch(() => ({}));
         console.error("Anam session token failed:", anamResponse.status, errDetails);
 
-        // If specific avatar ID failed, retry with fallback avatar ID
-        if (avatarId !== process.env.ANAM_AVATAR_ID && process.env.ANAM_AVATAR_ID) {
-          console.warn(`Retrying Anam session with fallback avatar ${process.env.ANAM_AVATAR_ID}...`);
+        // If specific avatar ID failed, retry with our own fallback avatar
+        const fallbackAvatarId = pickFallbackAvatarId(avatars);
+        if (fallbackAvatarId && avatarId !== fallbackAvatarId) {
+          console.warn(`Retrying Anam session with fallback avatar ${fallbackAvatarId}...`);
           anamResponse = await fetch("https://api.anam.ai/v1/auth/session-token", {
             method: "POST",
             headers: {
@@ -190,7 +177,7 @@ export async function POST(request: NextRequest) {
             body: JSON.stringify({
               personaConfig: {
                 name: agentConfig?.name ?? "Ruhana guide",
-                avatarId: process.env.ANAM_AVATAR_ID,
+                avatarId: fallbackAvatarId,
                 avatarModel: "cara-4",
                 voiceId,
                 llmId: "CUSTOMER_CLIENT_V1",

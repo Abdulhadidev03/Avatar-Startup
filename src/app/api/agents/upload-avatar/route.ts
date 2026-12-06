@@ -9,39 +9,6 @@ function anamHeaders() {
   return { Authorization: `Bearer ${apiKey}` };
 }
 
-/**
- * Find and delete any existing one-shot (custom) avatars to free the slot.
- * Anam's non-enterprise plans only allow 1 custom avatar at a time.
- */
-async function freeAnamAvatarSlot(headers: { Authorization: string }) {
-  try {
-    const listRes = await fetch(`${ANAM_BASE}/avatars`, { headers, cache: "no-store" });
-    if (!listRes.ok) return;
-
-    const payload = await listRes.json();
-    const avatars = Array.isArray(payload)
-      ? payload
-      : Array.isArray(payload?.data)
-        ? payload.data
-        : [];
-
-    const customAvatars = avatars.filter(
-      (a: { createdByOrganizationId?: string | null }) => a.createdByOrganizationId != null,
-    );
-
-    for (const avatar of customAvatars) {
-      if (!avatar.id) continue;
-      await fetch(`${ANAM_BASE}/avatars/${avatar.id}`, {
-        method: "DELETE",
-        headers,
-      });
-      console.log("Deleted old Anam avatar:", avatar.id, avatar.displayName);
-    }
-  } catch (err) {
-    console.error("Failed to free Anam avatar slot:", err);
-  }
-}
-
 export async function POST(req: Request) {
   try {
     const headers = anamHeaders();
@@ -84,10 +51,9 @@ export async function POST(req: Request) {
 
     const publicUrl = urlData.publicUrl;
 
-    // 2. Free existing custom avatar slot (plan limit: 1 one-shot avatar)
-    await freeAnamAvatarSlot(headers);
-
-    // 3. Create talking avatar on Anam via multipart (more reliable than remote URL fetch)
+    // 2. Create talking avatar on Anam via multipart (more reliable than remote URL fetch).
+    // Never delete existing custom avatars here: the account holds Ruhana's own
+    // avatar library, and Anam plans now allow many custom avatars.
     const anamForm = new FormData();
     anamForm.append("displayName", displayName.length >= 3 ? displayName : "Custom Avatar");
     anamForm.append("avatarModel", "cara-4");
