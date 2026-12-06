@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase";
+import { getAuthenticatedRuhanaUser } from "@/lib/supabase/server";
 
 const ANAM_BASE = "https://api.anam.ai/v1";
 
@@ -11,6 +12,11 @@ function anamHeaders() {
 
 export async function POST(req: Request) {
   try {
+    const auth = await getAuthenticatedRuhanaUser();
+    if (!auth.user) {
+      return NextResponse.json({ error: "Sign in to upload an avatar." }, { status: 401 });
+    }
+
     const headers = anamHeaders();
     if (!headers) {
       return NextResponse.json({ error: "Anam is not configured." }, { status: 503 });
@@ -51,9 +57,7 @@ export async function POST(req: Request) {
 
     const publicUrl = urlData.publicUrl;
 
-    // 2. Create talking avatar on Anam via multipart (more reliable than remote URL fetch).
-    // Never delete existing custom avatars here: the account holds Ruhana's own
-    // avatar library, and Anam plans now allow many custom avatars.
+    // 2. Create talking avatar on Anam via multipart (more reliable than remote URL fetch)
     const anamForm = new FormData();
     anamForm.append("displayName", displayName.length >= 3 ? displayName : "Custom Avatar");
     anamForm.append("avatarModel", "cara-4");
