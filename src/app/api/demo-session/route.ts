@@ -98,13 +98,22 @@ export async function POST(request: NextRequest) {
 
     if (sessionError || !session) throw new Error(sessionError?.message ?? "Could not create the preview");
 
+    const busy = () =>
+      NextResponse.json(
+        { error: "Someone else is talking to our avatars right now. Please try again in a minute." },
+        { status: 503 },
+      );
+
     let anamResponse = await mintSessionToken(apiKey, persona);
+    // 429 means the account's live-call limit is full, not that the avatar is wrong.
+    if (anamResponse.status === 429) return busy();
 
     // A picked avatar only exists on the Anam account that created it. If this
     // deployment runs on another key, fall back to the landing agent's face.
     if (!anamResponse.ok && picked && fallback.avatarId && fallback.voiceId) {
       persona = fallback;
       anamResponse = await mintSessionToken(apiKey, persona);
+      if (anamResponse.status === 429) return busy();
     }
 
     if (!anamResponse.ok) throw new Error("The live avatar could not connect");

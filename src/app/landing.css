@@ -219,6 +219,7 @@
 .rh-typing i:nth-child(2) { animation-delay: .2s; }
 .rh-typing i:nth-child(3) { animation-delay: .4s; }
 .rh-call-error { margin: 10px 0 0; font-size: 13px; color: #b42318; }
+.rh-call-notice { margin: 10px 0 0; font-size: 13px; color: var(--rh-body); }
 .rh-call-form { display: flex; align-items: center; gap: 6px; margin-top: 14px; padding: 5px 5px 5px 16px; border: 1px solid var(--rh-line); border-radius: 999px; background: #fff; transition: border-color .2s ease, box-shadow .2s ease; }
 .rh-call-form:focus-within { border-color: #a9aeab; box-shadow: 0 0 0 4px rgba(12, 14, 13, .06); }
 .rh-call-form input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; font-size: 14.5px; }

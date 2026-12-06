@@ -256,6 +256,11 @@ function CallDialog({ avatar, onClose }: { avatar: LibraryAvatar; onClose: () =>
   const historyIndexRef = useRef(-1);
   const attemptRef = useRef(0);
   const startButtonRef = useRef<HTMLButtonElement>(null);
+  // Demo calls protect the account's minutes: hang up when nobody has spoken
+  // for a while, and never run past a few minutes.
+  const liveSinceRef = useRef(0);
+  const lastActivityRef = useRef(0);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const addMessage = useCallback((role: CallMessage["role"], text: string) => {
     setMessages((current) => [...current, { role, text }].slice(-6));
@@ -305,6 +310,7 @@ function CallDialog({ avatar, onClose }: { avatar: LibraryAvatar; onClose: () =>
     attemptRef.current = attempt;
     setStatus("connecting");
     setError(null);
+    setNotice(null);
     try {
       const session = await getSession();
       if (attemptRef.current !== attempt) return;
@@ -320,6 +326,8 @@ function CallDialog({ avatar, onClose }: { avatar: LibraryAvatar; onClose: () =>
         }
         setStatus("live");
         setMicMuted(false);
+        liveSinceRef.current = Date.now();
+        lastActivityRef.current = Date.now();
         const greeting = `Hi, I'm ${session.name}. What would you like to know?`;
         addMessage("assistant", greeting);
         void client.talk(greeting);
@@ -340,6 +348,7 @@ function CallDialog({ avatar, onClose }: { avatar: LibraryAvatar; onClose: () =>
         const text = String(latest.content ?? "").trim();
         if (!text) return;
         historyIndexRef.current = index;
+        lastActivityRef.current = Date.now();
         addMessage("user", text);
         try {
           const reply = await askBrain(text, session);
@@ -379,6 +388,7 @@ function CallDialog({ avatar, onClose }: { avatar: LibraryAvatar; onClose: () =>
     setInput("");
     setSending(true);
     setError(null);
+    lastActivityRef.current = Date.now();
     addMessage("user", text);
     try {
       const session = await getSession();
@@ -414,6 +424,22 @@ function CallDialog({ avatar, onClose }: { avatar: LibraryAvatar; onClose: () =>
     attemptRef.current += 1;
     if (anamRef.current) void anamRef.current.stopStreaming();
   }, []);
+
+  // Hang up after 45 quiet seconds, and cap every demo call at 3 minutes.
+  useEffect(() => {
+    if (status !== "live") return;
+    const timer = window.setInterval(() => {
+      const now = Date.now();
+      if (now - liveSinceRef.current > 3 * 60_000) {
+        void endCall();
+        setNotice("Demo calls last up to three minutes. You can call again anytime.");
+      } else if (now - lastActivityRef.current > 45_000) {
+        void endCall();
+        setNotice("We hung up after a quiet minute. Call again whenever you're ready.");
+      }
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [endCall, status]);
 
   const live = status === "live";
 
@@ -451,6 +477,7 @@ function CallDialog({ avatar, onClose }: { avatar: LibraryAvatar; onClose: () =>
             {sending && <div className="rh-msg rh-typing" data-role="assistant"><i /><i /><i /></div>}
           </div>
           {error && <p className="rh-call-error" role="status">{error}</p>}
+          {notice && !error && <p className="rh-call-notice" role="status">{notice}</p>}
           <form className="rh-call-form" onSubmit={sendText}>
             <label className="rh-sr" htmlFor="rh-call-input">Type a message</label>
             <input id="rh-call-input" onChange={(event) => setInput(event.target.value)} placeholder="Or type a question" value={input} />
