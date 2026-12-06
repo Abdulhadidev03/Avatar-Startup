@@ -11,18 +11,27 @@ export type LibraryAvatar = {
   style: AvatarStyle;
   /** Still portrait, 768px square. */
   image: string;
-  /** Silent 240px square talking loop, for bubbles. */
+  /** Silent square talking loop for bubbles, cut from a portrait render so the whole head shows. */
   bubble: string;
-  /** Silent 480x640 talking loop, for cards. */
+  /** First frame of the bubble loop, so the still and the video line up. */
+  bubblePoster: string;
+  /** Silent 3:4 talking loop for cards, cut from the same portrait render. */
   card: string;
+  /** First frame of the card loop. */
+  cardPoster: string;
   anamAvatarId: string;
   voiceId: string;
 };
 
+// Bump when the clips are re-rendered, so browsers and the CDN fetch the new files.
+const MEDIA_VERSION = "portrait-1";
+
 const media = (slug: string) => ({
   image: `/avatars/library/${slug}.webp`,
-  bubble: `/avatars/library/${slug}-bubble.mp4`,
-  card: `/avatars/library/${slug}-card.mp4`,
+  bubble: `/avatars/library/${slug}-bubble.mp4?v=${MEDIA_VERSION}`,
+  bubblePoster: `/avatars/library/${slug}-bubble.jpg?v=${MEDIA_VERSION}`,
+  card: `/avatars/library/${slug}-card.mp4?v=${MEDIA_VERSION}`,
+  cardPoster: `/avatars/library/${slug}-card.jpg?v=${MEDIA_VERSION}`,
 });
 
 const VOICES = {

@@ -6,8 +6,21 @@
 .rh-hero-copy { position: absolute; left: 50%; top: 108px; transform: translateX(-50%); width: min(920px, calc(100% - 48px)); text-align: center; z-index: 2; }
 .rh-hero h1 { margin: 0; font-size: clamp(44px, 6vw, 80px); line-height: 1.02; letter-spacing: -0.05em; font-weight: 600; }
 .rh-hero h1 > span { display: block; }
-.rh-hero-line { color: var(--rh-grey); }
-.rh-hero-line > span { display: inline-block; animation: rh-swap .55s cubic-bezier(.2,.7,.2,1) both; }
+.rh-hero-line { min-height: 1.04em; color: var(--rh-grey); white-space: nowrap; }
+.rh-typed { color: var(--rh-grey); }
+.rh-caret { display: inline-block; width: 0.055em; height: 0.82em; margin-left: 0.06em; border-radius: 2px; background: var(--rh-talk); vertical-align: -0.06em; animation: rh-caret 1s steps(1) infinite; }
+
+/* Background faces for depth: smaller, softer, behind the copy, not clickable. */
+.rh-deco {
+  position: absolute; left: var(--x); top: var(--y); z-index: 1;
+  width: var(--s); height: var(--s); margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2);
+  border-radius: 50%; overflow: hidden; pointer-events: none;
+  opacity: .5; filter: blur(.6px) saturate(.85);
+  box-shadow: 0 0 0 4px #fff, 0 10px 24px rgba(12, 14, 13, .1);
+  animation: rh-pop-soft .8s cubic-bezier(.2, .8, .2, 1) both, rh-float 9s ease-in-out infinite;
+  animation-delay: calc(560ms + var(--i, 0) * 90ms), calc(var(--i, 0) * -1.3s);
+}
+.rh-deco img { width: 100%; height: 100%; object-fit: cover; object-position: center 22%; }
 .rh-hero-sub { width: min(620px, 100%); margin: 26px auto 0; font-size: 20px; line-height: 1.55; color: var(--rh-body); }
 .rh-hero-cta { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin-top: 34px; }
 .rh-hero-hint { margin: 18px 0 0; font-size: 14px; color: var(--rh-grey); }
@@ -73,8 +86,8 @@
 .rh-place-scene { position: relative; display: grid; place-items: center; height: 380px; border-radius: 24px; background: linear-gradient(180deg, #f4f4f2, #ecebe7); overflow: hidden; }
 .rh-device { position: relative; overflow: hidden; background: #111; box-shadow: 0 24px 50px rgba(12, 14, 13, .22); }
 .rh-device video { width: 100%; height: 100%; object-fit: cover; object-position: center 22%; }
-.is-screen .rh-device { width: 78%; aspect-ratio: 16 / 10; border: 10px solid #1a1c1b; border-radius: 16px; margin-bottom: 40px; }
-.is-screen .rh-place-scene::after { content: ""; position: absolute; left: 50%; bottom: 62px; width: 16%; height: 22px; transform: translateX(-50%); background: #2a2c2b; border-radius: 0 0 8px 8px; }
+.is-screen .rh-device { width: 50%; aspect-ratio: 3 / 4; border: 10px solid #1a1c1b; border-radius: 16px; margin-bottom: 34px; }
+.is-screen .rh-place-scene::after { content: ""; position: absolute; left: 50%; bottom: 40px; width: 30%; height: 12px; transform: translateX(-50%); background: #2a2c2b; border-radius: 6px; }
 .is-kiosk .rh-device { width: 42%; aspect-ratio: 9 / 15; border: 10px solid #1a1c1b; border-radius: 20px; margin-bottom: 30px; }
 .is-kiosk .rh-place-scene::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 14%; height: 44px; transform: translateX(-50%); background: #2a2c2b; }
 .is-phone .rh-device { width: 40%; aspect-ratio: 9 / 18.5; border: 9px solid #1a1c1b; border-radius: 34px; }
@@ -172,9 +185,10 @@
 
 /* ---------------------------------------------------------- call dialog */
 .rh-call-backdrop { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 24px; background: rgba(8, 10, 9, .55); backdrop-filter: blur(6px); animation: rh-fade .25s ease both; }
-.rh-call { display: grid; grid-template-columns: 1fr 340px; width: min(1080px, 100%); height: min(640px, calc(100vh - 48px)); border-radius: 28px; overflow: hidden; background: #fff; box-shadow: 0 40px 90px rgba(0, 0, 0, .35); animation: rh-rise .4s cubic-bezier(.2,.7,.2,1) both; }
-.rh-call-stage { position: relative; background: #0f1110; }
-.rh-call-stream, .rh-call-preview { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 24%; }
+/* Portrait call: the stream is 768x1152, so a 3:4 stage keeps the whole head in view. */
+.rh-call { --call-h: min(660px, calc(100vh - 48px)); display: grid; grid-template-columns: auto 360px; max-width: 100%; height: var(--call-h); border-radius: 28px; overflow: hidden; background: #fff; box-shadow: 0 40px 90px rgba(0, 0, 0, .35); animation: rh-rise .4s cubic-bezier(.2,.7,.2,1) both; }
+.rh-call-stage { position: relative; width: calc(var(--call-h) * .75); background: #0f1110; }
+.rh-call-stream, .rh-call-preview { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 20%; }
 .rh-call-stream { opacity: 0; }
 .rh-call[data-status="live"] .rh-call-stream { opacity: 1; }
 .rh-call-stage::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 130px; background: linear-gradient(rgba(8, 10, 9, .55), transparent); z-index: 1; }
@@ -205,14 +219,18 @@
 .rh-typing i:nth-child(2) { animation-delay: .2s; }
 .rh-typing i:nth-child(3) { animation-delay: .4s; }
 .rh-call-error { margin: 10px 0 0; font-size: 13px; color: #b42318; }
-.rh-call-form { display: flex; align-items: center; gap: 6px; margin-top: 14px; padding: 5px 5px 5px 16px; border: 1px solid var(--rh-line); border-radius: 999px; }
+.rh-call-form { display: flex; align-items: center; gap: 6px; margin-top: 14px; padding: 5px 5px 5px 16px; border: 1px solid var(--rh-line); border-radius: 999px; background: #fff; transition: border-color .2s ease, box-shadow .2s ease; }
+.rh-call-form:focus-within { border-color: #a9aeab; box-shadow: 0 0 0 4px rgba(12, 14, 13, .06); }
 .rh-call-form input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; font-size: 14.5px; }
+.rh-call-form input:focus, .rh-call-form input:focus-visible { outline: none; box-shadow: none; }
 .rh-call-form button { display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--rh-ink); color: #fff; cursor: pointer; }
 .rh-call-form button:disabled { opacity: .35; cursor: default; }
 .rh-call-note { margin: 10px 0 0; font-size: 12px; color: var(--rh-grey); }
 
 /* ---------------------------------------------------------- keyframes */
 @keyframes rh-pop { from { opacity: 0; scale: .5; } to { opacity: 1; scale: 1; } }
+@keyframes rh-pop-soft { from { opacity: 0; scale: .6; } to { opacity: .5; scale: 1; } }
+@keyframes rh-caret { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
 @keyframes rh-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -12px; } }
 @keyframes rh-ping { 0% { opacity: .7; scale: 1; } 100% { opacity: 0; scale: 2.2; } }
 @keyframes rh-swap { from { opacity: 0; transform: translateY(14px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
@@ -221,10 +239,12 @@
 
 /* ------------------------------------------------------------ responsive */
 @media (max-width: 1100px) {
-  .rh-hero-stage { height: auto; display: grid; grid-template-columns: repeat(4, auto); justify-content: center; gap: 22px 18px; padding: 56px 20px 72px; }
-  .rh-hero-copy { position: static; transform: none; width: 100%; grid-column: 1 / -1; grid-row: 1; margin-bottom: 26px; }
-  .rh-bubble { position: relative; left: auto; top: auto; margin: 0; width: 86px; height: 86px; }
+  /* Tablets: faces float above and below the copy and peek in from the edges. */
+  .rh-hero-stage { height: auto; padding: 170px 0 190px; }
+  .rh-hero-copy { position: relative; left: auto; top: auto; transform: none; width: min(600px, calc(100% - 160px)); margin: 0 auto; }
+  .rh-bubble, .rh-deco { left: var(--tx); top: var(--ty); width: var(--ts); height: var(--ts); margin: calc(var(--ts) / -2) 0 0 calc(var(--ts) / -2); }
   .rh-bubble-tip { display: none; }
+  .rh-hero-line { white-space: normal; }
   .rh-faces { grid-template-columns: repeat(2, 1fr); }
   .rh-trio { grid-template-columns: repeat(2, 1fr); }
   .rh-trio-arrow { display: none; }
@@ -234,13 +254,20 @@
   .rh-case, .rh-own, .rh-next { grid-template-columns: 1fr; }
   .rh-case-video { height: 420px; }
   .rh-prices { grid-template-columns: repeat(2, 1fr); }
-  .rh-call { grid-template-columns: 1fr; grid-template-rows: 58% 42%; }
+  .rh-call { width: min(560px, 100%); grid-template-columns: 1fr; grid-template-rows: 60% 40%; }
+  .rh-call-stage { width: auto; }
   .rh-call-side { border-left: 0; border-top: 1px solid var(--rh-line); }
 }
 @media (max-width: 640px) {
-  .rh-hero-stage { grid-template-columns: repeat(4, auto); gap: 16px 12px; }
-  .rh-bubble { width: 68px; height: 68px; }
-  .rh-hero-sub { font-size: 18px; }
+  /* Phones: a row of faces above the headline, a row below the buttons, and soft faces behind the edges. */
+  .rh-hero-stage { padding: 150px 0 160px; }
+  .rh-hero-copy { width: calc(100% - 48px); }
+  .rh-hero h1 { font-size: clamp(34px, 9.4vw, 44px); }
+  .rh-hero-line { min-height: 2.08em; }
+  .rh-bubble, .rh-deco { left: var(--mx); top: var(--my); width: var(--ms); height: var(--ms); margin: calc(var(--ms) / -2) 0 0 calc(var(--ms) / -2); }
+  .rh-hide-phone { display: none; }
+  .rh-hero-sub { font-size: 17px; }
+  .rh-final-stage .rh-bubble { --fs: calc(var(--s) * .62); width: var(--fs); height: var(--fs); margin: calc(var(--fs) / -2) 0 0 calc(var(--fs) / -2); }
   .rh-faces, .rh-trio, .rh-prices { grid-template-columns: 1fr; }
   .rh-next { padding: 28px; }
   .rh-final-stage { height: 240px; }
@@ -251,7 +278,11 @@
 }
 
 /* ---------------------------------------------------------- reduced motion */
-[data-motion="reduced"] .rh-bubble, [data-motion="reduced"] .rh-hero-line > span, [data-motion="reduced"] .rh-pop, [data-motion="reduced"] .rh-bubble-live::after { animation: none; }
+[data-motion="reduced"] :is(.rh-bubble, .rh-deco, .rh-caret, .rh-pop, .rh-bubble-live::after) { animation: none; }
+[data-motion="reduced"] .rh-deco { opacity: .5; }
+[data-motion="reduced"] .rh-caret { display: none; }
 @media (prefers-reduced-motion: reduce) {
-  .rh-bubble, .rh-hero-line > span, .rh-pop, .rh-bubble-live::after, .rh-call, .rh-call-backdrop { animation: none; }
+  .rh-bubble, .rh-deco, .rh-caret, .rh-pop, .rh-bubble-live::after, .rh-call, .rh-call-backdrop { animation: none; }
+  .rh-deco { opacity: .5; }
+  .rh-caret { display: none; }
 }

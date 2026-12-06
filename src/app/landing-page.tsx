@@ -15,7 +15,8 @@ type LandingPageProps = {
   initialCall?: string | null;
 };
 
-const HERO_LINES = ["for your business", "for sales", "for customer support", "for your front desk", "for your brand"];
+// Typed after "for" in the hero, one at a time.
+const HERO_WORDS = ["your business", "sales teams", "customer support", "your front desk", "your brand"] as const;
 
 /* ------------------------------------------------------------------ icons */
 
@@ -93,31 +94,94 @@ function useReveal() {
   }, []);
 }
 
-function useRotatingText(lines: readonly string[], interval: number, paused: boolean) {
-  const [index, setIndex] = useState(0);
+/**
+ * Types each word out letter by letter, holds it, deletes it letter by letter,
+ * then types the next one, like a person typing.
+ */
+function useTypewriter(words: readonly string[], paused: boolean) {
+  const [text, setText] = useState(words[0]);
   useEffect(() => {
     if (paused) return;
-    const timer = window.setInterval(() => setIndex((current) => (current + 1) % lines.length), interval);
-    return () => window.clearInterval(timer);
-  }, [interval, lines.length, paused]);
-  return { text: lines[index], index };
+    let wordIndex = 0;
+    let length = words[0].length;
+    let deleting = true;
+    let timer = 0;
+    const tick = () => {
+      const word = words[wordIndex];
+      if (deleting) {
+        length -= 1;
+        setText(word.slice(0, length));
+        if (length === 0) {
+          deleting = false;
+          wordIndex = (wordIndex + 1) % words.length;
+          timer = window.setTimeout(tick, 320);
+        } else {
+          timer = window.setTimeout(tick, 38);
+        }
+      } else {
+        const next = words[wordIndex];
+        length += 1;
+        setText(next.slice(0, length));
+        if (length === next.length) {
+          deleting = true;
+          timer = window.setTimeout(tick, 1900);
+        } else {
+          timer = window.setTimeout(tick, 70 + Math.random() * 45);
+        }
+      }
+    };
+    timer = window.setTimeout(tick, 2200);
+    return () => window.clearTimeout(timer);
+  }, [paused, words]);
+  return paused ? words[0] : text;
 }
 
 /* --------------------------------------------------------------- bubbles */
 
-type BubbleSpot = { slug: string; size: number; left: string; top: string; delay: number };
+/** [left, top, size] for tablet (t) and phone (m) screens. */
+type SpotOverride = [string, string, number];
+type BubbleSpot = { slug: string; size: number; left: string; top: string; delay: number; t?: SpotOverride; m?: SpotOverride; hideOnPhone?: boolean };
 
-// Bubble centres, as a share of the stage's width and height.
+// Bubble centres. Desktop values are shares of the stage; on tablets and
+// phones the faces sit above and below the copy and peek in from the edges.
 const HERO_BUBBLES: BubbleSpot[] = [
-  { slug: "adam", size: 132, left: "9.5%", top: "19%", delay: 0 },
-  { slug: "sarah-animated", size: 92, left: "20.5%", top: "48%", delay: 1 },
-  { slug: "grace", size: 120, left: "10.5%", top: "70%", delay: 2 },
-  { slug: "rumi", size: 86, left: "23%", top: "87%", delay: 3 },
-  { slug: "tomas", size: 128, left: "90.5%", top: "18%", delay: 4 },
-  { slug: "kenji", size: 90, left: "79.5%", top: "48%", delay: 5 },
-  { slug: "isabel", size: 122, left: "90%", top: "69%", delay: 6 },
-  { slug: "sarah-cartoon", size: 86, left: "77.5%", top: "87%", delay: 7 },
+  { slug: "adam", size: 132, left: "9.5%", top: "19%", delay: 0, t: ["12%", "84px", 92], m: ["15%", "78px", 70] },
+  { slug: "sarah-animated", size: 92, left: "20.5%", top: "48%", delay: 1, t: ["62%", "64px", 70], m: ["60%", "66px", 56] },
+  { slug: "grace", size: 120, left: "10.5%", top: "70%", delay: 2, t: ["14%", "calc(100% - 96px)", 88], m: ["17%", "calc(100% - 84px)", 68] },
+  { slug: "rumi", size: 86, left: "23%", top: "87%", delay: 3, t: ["60%", "calc(100% - 78px)", 70], m: ["62%", "calc(100% - 70px)", 58] },
+  { slug: "tomas", size: 128, left: "90.5%", top: "18%", delay: 4, t: ["88%", "96px", 88], m: ["86%", "100px", 66] },
+  { slug: "kenji", size: 90, left: "79.5%", top: "48%", delay: 5, t: ["5%", "52%", 64], hideOnPhone: true },
+  { slug: "isabel", size: 122, left: "90%", top: "69%", delay: 6, t: ["86%", "calc(100% - 112px)", 90], m: ["86%", "calc(100% - 104px)", 64] },
+  { slug: "sarah-cartoon", size: 86, left: "77.5%", top: "87%", delay: 7, t: ["95%", "56%", 60], hideOnPhone: true },
 ];
+
+// Background faces that just float, for depth. Not clickable.
+const DECO_BUBBLES: BubbleSpot[] = [
+  { slug: "isabel", size: 56, left: "31%", top: "8%", delay: 8, t: ["36%", "38px", 48], m: ["38%", "26px", 40] },
+  { slug: "kenji", size: 50, left: "69%", top: "9%", delay: 9, t: ["48%", "108px", 40], m: ["3%", "47%", 54] },
+  { slug: "grace", size: 54, left: "30%", top: "95%", delay: 10, t: ["37%", "calc(100% - 34px)", 48], m: ["39%", "calc(100% - 26px)", 40] },
+  { slug: "sarah-cartoon", size: 48, left: "70%", top: "94%", delay: 11, t: ["50%", "calc(100% - 150px)", 40], m: ["97%", "57%", 50] },
+];
+
+function spotStyle(spot: BubbleSpot) {
+  const [tx, ty, ts] = spot.t ?? [spot.left, spot.top, spot.size];
+  const [mx, my, ms] = spot.m ?? spot.t ?? [spot.left, spot.top, spot.size];
+  return {
+    "--s": `${spot.size}px`, "--x": spot.left, "--y": spot.top, "--i": spot.delay,
+    "--tx": tx, "--ty": ty, "--ts": `${ts}px`,
+    "--mx": mx, "--my": my, "--ms": `${ms}px`,
+  } as React.CSSProperties;
+}
+
+function DecoBubble({ spot }: { spot: BubbleSpot }) {
+  const avatar = libraryAvatar(spot.slug);
+  if (!avatar) return null;
+  return (
+    <span aria-hidden="true" className="rh-deco" style={spotStyle(spot)}>
+      <img alt="" src={avatar.bubblePoster} />
+    </span>
+  );
+}
 
 const FINAL_BUBBLES: BubbleSpot[] = [
   { slug: "sarah", size: 152, left: "50%", top: "40%", delay: 0 },
@@ -136,17 +200,17 @@ function AvatarBubble({ spot, onCall, reduced }: { spot: BubbleSpot; onCall: (sl
   const label = avatar.style === "Realistic" || avatar.style === "Character" ? avatar.name : `${avatar.name} (${avatar.style.toLowerCase()})`;
   return (
     <button
-      className="rh-bubble"
+      className={`rh-bubble${spot.hideOnPhone ? " rh-hide-phone" : ""}`}
       onClick={() => onCall(avatar.slug)}
-      style={{ "--s": `${spot.size}px`, "--x": spot.left, "--y": spot.top, "--i": spot.delay } as React.CSSProperties}
+      style={spotStyle(spot)}
       type="button"
       aria-label={`Start a live call with ${label}`}
     >
       <span className="rh-bubble-face">
         {reduced ? (
-          <img alt="" src={avatar.image} />
+          <img alt="" src={avatar.bubblePoster} />
         ) : (
-          <video autoPlay loop muted playsInline poster={avatar.image} preload="auto" src={avatar.bubble} />
+          <video autoPlay loop muted playsInline poster={avatar.bubblePoster} preload="auto" src={avatar.bubble} />
         )}
       </span>
       <i className="rh-bubble-live" aria-hidden="true" />
@@ -168,7 +232,7 @@ function HoverVideo({ avatar, className }: { avatar: LibraryAvatar; className?: 
   const stop = () => videoRef.current?.pause();
   return (
     <div className={`rh-hover-media ${className ?? ""}`.trim()} onBlur={stop} onFocus={play} onMouseEnter={play} onMouseLeave={stop}>
-      <img alt={`${avatar.name}, ${avatar.role}`} src={avatar.image} />
+      <img alt={`${avatar.name}, ${avatar.role}`} src={avatar.cardPoster} />
       <video loop muted playsInline preload="none" ref={videoRef} src={avatar.card} />
     </div>
   );
@@ -358,7 +422,7 @@ function CallDialog({ avatar, onClose }: { avatar: LibraryAvatar; onClose: () =>
       <div aria-label={`Live call with ${name}`} aria-modal="true" className="rh-call" data-status={status} onClick={(event) => event.stopPropagation()} role="dialog">
         <div className="rh-call-stage">
           <video aria-hidden={!live} autoPlay className="rh-call-stream" id="rh-call-video" playsInline />
-          {!live && <video autoPlay className="rh-call-preview" loop muted playsInline poster={avatar.image} src={avatar.card} />}
+          {!live && <video autoPlay className="rh-call-preview" loop muted playsInline poster={avatar.cardPoster} src={avatar.card} />}
           <div className="rh-call-top">
             <span className="rh-call-state"><i />{live ? "Live" : status === "connecting" ? "Connecting" : "Ready"}</span>
             <button aria-label="Close" className="rh-call-close" onClick={close} type="button"><Icon name="close" /></button>
@@ -460,7 +524,7 @@ export default function LandingPage({ authenticated, initialCall = null }: Landi
   const [caseIndex, setCaseIndex] = useState(0);
   const [showSticky, setShowSticky] = useState(false);
   const heroRef = useRef<HTMLElement>(null);
-  const line = useRotatingText(HERO_LINES, 2600, reduced);
+  const typed = useTypewriter(HERO_WORDS, reduced);
   useReveal();
 
   const appHref = authenticated ? "/dashboard/agents" : "/sign-in";
@@ -499,12 +563,13 @@ export default function LandingPage({ authenticated, initialCall = null }: Landi
         {/* Hero: the floating faces are the demo. Each one is talking, and any of them starts a live call. */}
         <section className="rh-hero" ref={heroRef}>
           <div className="rh-hero-stage">
+            {DECO_BUBBLES.map((spot) => <DecoBubble key={`deco-${spot.slug}`} spot={spot} />)}
             {HERO_BUBBLES.map((spot) => <AvatarBubble key={spot.slug} onCall={openCall} reduced={reduced} spot={spot} />)}
             <div className="rh-hero-copy">
-              <h1>
+              <h1 aria-label="Create expressive avatars for your business">
                 <span className="rh-enter" style={{ "--i": 1 } as React.CSSProperties}>Create expressive avatars</span>
-                <span className="rh-hero-line rh-enter" style={{ "--i": 2 } as React.CSSProperties}>
-                  <span key={line.index}>{line.text}</span>
+                <span aria-hidden="true" className="rh-hero-line rh-enter" style={{ "--i": 2 } as React.CSSProperties}>
+                  for <span className="rh-typed">{typed}</span><i className="rh-caret" />
                 </span>
               </h1>
               <p className="rh-hero-sub rh-enter" style={{ "--i": 3 } as React.CSSProperties}>
@@ -584,7 +649,7 @@ export default function LandingPage({ authenticated, initialCall = null }: Landi
                 <Trait icon="globe" index={2} title="Speaks their language">Talks and listens in 52 languages.</Trait>
               </div>
               <div className="rh-portrait" data-reveal>
-                {reduced ? <img alt="Sarah" src={sarah.image} /> : <video autoPlay loop muted playsInline poster={sarah.image} src={sarah.card} />}
+                {reduced ? <img alt="Sarah" src={sarah.cardPoster} /> : <video autoPlay loop muted playsInline poster={sarah.cardPoster} src={sarah.card} />}
                 <button className="rh-btn rh-btn-talk" onClick={() => openCall("sarah")} type="button"><Icon name="phone" size={17} /> Talk to Sarah</button>
               </div>
               <div className="rh-traits">
@@ -620,7 +685,7 @@ export default function LandingPage({ authenticated, initialCall = null }: Landi
             </header>
             <div className="rh-steps">
               <article className="rh-step" data-reveal style={{ "--i": 0 } as React.CSSProperties}>
-                <div className="rh-step-visual"><div className="rh-pick">{["sarah", "adam", "grace", "rumi"].map((slug, index) => <img alt="" className={index === 0 ? "is-on" : ""} key={slug} src={libraryAvatar(slug)?.image} />)}</div></div>
+                <div className="rh-step-visual"><div className="rh-pick">{["sarah", "adam", "grace", "rumi"].map((slug, index) => <img alt="" className={index === 0 ? "is-on" : ""} key={slug} src={libraryAvatar(slug)?.bubblePoster} />)}</div></div>
                 <span>Step 1</span><h4>Pick or create a face</h4><p>Choose one of ours, or upload a photo and get your own in about a minute.</p>
               </article>
               <article className="rh-step" data-reveal style={{ "--i": 1 } as React.CSSProperties}>
@@ -648,7 +713,7 @@ export default function LandingPage({ authenticated, initialCall = null }: Landi
             </div>
             <div className="rh-case" data-reveal role="tabpanel">
               <div className="rh-case-video">
-                {reduced ? <img alt="" src={caseAvatar.image} /> : <video autoPlay key={caseAvatar.slug} loop muted playsInline poster={caseAvatar.image} src={caseAvatar.card} />}
+                {reduced ? <img alt="" src={caseAvatar.cardPoster} /> : <video autoPlay key={caseAvatar.slug} loop muted playsInline poster={caseAvatar.cardPoster} src={caseAvatar.card} />}
                 <span className="rh-case-tag">{activeCase.where}</span>
               </div>
               <div className="rh-case-chat" key={activeCase.tab}>
@@ -677,7 +742,7 @@ export default function LandingPage({ authenticated, initialCall = null }: Landi
               <figure><img alt="" src={libraryAvatar("isabel")?.image} /><figcaption>Your photo</figcaption></figure>
               <span aria-hidden="true"><Icon name="arrow" size={22} /></span>
               <figure className="is-live">
-                {reduced ? <img alt="" src={libraryAvatar("isabel")?.image} /> : <video autoPlay loop muted playsInline poster={libraryAvatar("isabel")?.image} src={libraryAvatar("isabel")?.card} />}
+                {reduced ? <img alt="" src={libraryAvatar("isabel")?.cardPoster} /> : <video autoPlay loop muted playsInline poster={libraryAvatar("isabel")?.cardPoster} src={libraryAvatar("isabel")?.card} />}
                 <figcaption><i /> Talking a minute later</figcaption>
               </figure>
             </div>
@@ -741,7 +806,7 @@ export default function LandingPage({ authenticated, initialCall = null }: Landi
       <SiteFooter />
 
       <button aria-label="Talk to Sarah" className={`rh-sticky${showSticky && !calling ? " is-on" : ""}`} onClick={() => openCall("sarah")} type="button">
-        <span className="rh-sticky-face">{reduced ? <img alt="" src={sarah.image} /> : <video autoPlay loop muted playsInline poster={sarah.image} src={sarah.bubble} />}</span>
+        <span className="rh-sticky-face">{reduced ? <img alt="" src={sarah.bubblePoster} /> : <video autoPlay loop muted playsInline poster={sarah.bubblePoster} src={sarah.bubble} />}</span>
         <span className="rh-sticky-copy"><strong>Talk to Sarah</strong><small>She&apos;s live now</small></span>
         <span className="rh-sticky-call"><Icon name="phone" size={16} /></span>
       </button>
@@ -767,7 +832,7 @@ function Place({ avatar, index, kind, label }: { avatar: LibraryAvatar | undefin
     <figure className={`rh-place is-${kind}`} data-reveal style={{ "--i": index } as React.CSSProperties}>
       <div className="rh-place-scene">
         <div className="rh-device">
-          <video autoPlay loop muted playsInline poster={avatar.image} src={avatar.card} />
+          <video autoPlay loop muted playsInline poster={avatar.cardPoster} src={avatar.card} />
         </div>
       </div>
       <figcaption><strong>{label}</strong><span>{avatar.name}, {avatar.role.toLowerCase()}</span></figcaption>

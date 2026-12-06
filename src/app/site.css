@@ -51,7 +51,10 @@
 .rh-btn-line { background: #fff; color: var(--rh-ink); box-shadow: inset 0 0 0 1px #d6d8d6; }
 .rh-btn-line:hover { box-shadow: inset 0 0 0 1px #9ea3a1; }
 .rh-btn-sm { height: 40px; padding: 0 18px; font-size: 14px; }
-.rh-root :is(a, button, input, [tabindex]):focus-visible { outline: 3px solid rgba(21, 128, 61, .4); outline-offset: 2px; }
+/* Keyboard focus only: a neutral ring that follows each control's rounded shape. Text fields highlight their own container instead. */
+.rh-root :is(a, button, [tabindex]):focus-visible { outline: 2px solid var(--rh-ink); outline-offset: 3px; }
+.rh-root input:focus, .rh-root input:focus-visible { outline: none; }
+.rh-root input[type="range"]:focus-visible { outline: 2px solid var(--rh-ink); outline-offset: 4px; border-radius: 999px; }
 
 /* type */
 .rh-root h2 { margin: 0; font-size: clamp(32px, 4vw, 48px); line-height: 1.08; letter-spacing: -0.04em; font-weight: 600; }

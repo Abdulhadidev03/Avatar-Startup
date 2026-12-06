@@ -5,7 +5,9 @@ import { libraryAvatar } from "@/lib/avatar-library";
 
 const requests = new Map<string, { count: number; resetAt: number }>();
 const WINDOW_MS = 10 * 60 * 1000;
-const MAX_SESSIONS = 6;
+// Per visitor IP in ten minutes. High enough that a presenter can retry a few
+// times during a live demo, low enough to protect the account's minutes.
+const MAX_SESSIONS = 12;
 
 function allowed(ip: string) {
   const now = Date.now();
@@ -34,9 +36,11 @@ function mintSessionToken(apiKey: string, persona: { name: string; avatarId: str
         voiceId: persona.voiceId,
         llmId: "CUSTOMER_CLIENT_V1",
       },
+      // Portrait keeps the whole head in frame: Anam's landscape render crops
+      // the top of the source image, which put heads against the top edge.
       sessionOptions: {
-        videoWidth: 1152,
-        videoHeight: 768,
+        videoWidth: 768,
+        videoHeight: 1152,
         videoQuality: "high",
       },
     }),
