@@ -50,14 +50,77 @@ export const avatars: AvatarProfile[] = [
   {
     id: "sarah",
     name: "Sarah",
-    title: "Sales Partner",
+    title: "Sales partner",
     category: "Sales",
     languages: ["English"],
-    imageUrl: "https://newgxnc1uqs0jnqm.public.blob.vercel-storage.com/avatar-previews/mMfYrWxaKzQEexPHol2Aidf9O7qa6fCT/one-shot_mMfYrWxaKzQEexPHol2Aidf9O7qa6fCT_sarah-sales-partner1788028958576-cropped-rWOGLJNpT5CBX0QurOzWRnNV40rJJp.png",
-    anamAvatarId: "1ad88653-60e6-4f2f-9b1b-e881e36b286e",
-    description: "Professional woman in a modern office. Your custom avatar, ready for sales conversations.",
-    tone: "Professional",
+    imageUrl: "/avatars/sarah-portrait.jpg",
+    anamAvatarId: "bad18fde-3969-44c5-852c-47cf34687033",
+    description: "A woman with wavy dark hair in a cream sweater. Ruhana’s own avatar for sales conversations.",
+    tone: "Warm",
   },
+  {
+    id: "rayan",
+    name: "Rayan",
+    title: "Support specialist",
+    category: "Support",
+    languages: ["English"],
+    imageUrl: "/avatars/rayan-portrait.jpg",
+    anamAvatarId: "5ad02cee-607a-4364-a841-3e5555f89b6c",
+    description: "A man with a short beard in a navy sweater. Ruhana’s own avatar for support conversations.",
+    tone: "Reassuring",
+  },
+  {
+    id: "grace",
+    name: "Grace",
+    title: "Enterprise advisor",
+    category: "Sales",
+    languages: ["English"],
+    imageUrl: "/avatars/grace-portrait.jpg",
+    anamAvatarId: "886bec4f-1f7a-4a1d-9499-289c3894c77a",
+    description: "A woman with short natural hair in a charcoal blazer. Ruhana’s own avatar for larger buyers.",
+    tone: "Polished",
+  },
+  {
+    id: "leah",
+    name: "Leah",
+    title: "Customer care",
+    category: "Support",
+    languages: ["English"],
+    imageUrl: "/avatars/leah-portrait.jpg",
+    anamAvatarId: "52fa1294-f6f0-4879-a0a3-3cca3e8dcf27",
+    description: "A woman with straight black hair in a sage shirt. Ruhana’s own avatar for patient, clear support.",
+    tone: "Gentle",
+  },
+  {
+    id: "daniel",
+    name: "Daniel",
+    title: "Product guide",
+    category: "General",
+    languages: ["English"],
+    imageUrl: "/avatars/daniel-portrait.jpg",
+    anamAvatarId: "6f1e37d4-e8db-4ceb-a67f-4d90f9117dbf",
+    description: "A man with silver hair in a light blue shirt. Ruhana’s own avatar for calm product walkthroughs.",
+    tone: "Calm",
+  },
+  {
+    id: "sofia",
+    name: "Sofia",
+    title: "Website host",
+    category: "General",
+    languages: ["English"],
+    imageUrl: "/avatars/sofia-portrait.jpg",
+    anamAvatarId: "8ab4ea01-d65c-4a62-b494-878e5d4946dc",
+    description: "A woman with dark hair in a terracotta cardigan. Ruhana’s own avatar for a friendly first hello.",
+    tone: "Friendly",
+  },
+];
+
+/**
+ * Anam stock avatars that agents created before Ruhana had its own collection
+ * still use. They are kept only so those agents keep their photo; they are not
+ * offered in the avatar library.
+ */
+const existingAgentAvatars: AvatarProfile[] = [
   {
     id: "mia",
     name: "Mia",
@@ -122,5 +185,9 @@ export const agents: AgentProfile[] = [];
 export const conversations: Conversation[] = [];
 
 export function avatarById(id: string) {
-  return avatars.find((avatar) => avatar.id === id) ?? avatars[0];
+  return (
+    avatars.find((avatar) => avatar.id === id) ??
+    existingAgentAvatars.find((avatar) => avatar.id === id) ??
+    avatars[0]
+  );
 }

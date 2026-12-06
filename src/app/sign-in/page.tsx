@@ -1,8 +1,10 @@
 import { DEFAULT_AUTH_REDIRECT, getSafeAuthRedirect } from "@/lib/auth-redirect";
 import { RuhanaLogo } from "@/components/ruhana-logo";
 import { getAuthenticatedRuhanaUser } from "@/lib/supabase/server";
+import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { avatars } from "../dashboard/mock-data";
 import { SignInForm } from "./sign-in-form";
 import "./sign-in.css";
 
@@ -53,12 +55,17 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
           <RuhanaLogo href={null} />
         </Link>
 
-        <div className="ruh-auth-halo" aria-hidden="true">
-          <span className="ruh-auth-halo-ring ruh-auth-halo-ring-one" />
-          <span className="ruh-auth-halo-ring ruh-auth-halo-ring-two" />
-          <span className="ruh-auth-atlas-tile ruh-auth-atlas-one" />
-          <span className="ruh-auth-atlas-tile ruh-auth-atlas-two" />
-          <span className="ruh-auth-atlas-tile ruh-auth-atlas-three" />
+        <div className="ruh-auth-faces" aria-hidden="true">
+          {avatars.slice(0, 6).map((avatar, index) => (
+            <Image
+              alt=""
+              height={240}
+              key={avatar.id}
+              priority={index < 3}
+              src={avatar.imageUrl}
+              width={240}
+            />
+          ))}
         </div>
 
         <div className="ruh-auth-story-copy">

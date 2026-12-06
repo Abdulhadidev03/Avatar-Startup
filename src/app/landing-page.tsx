@@ -39,7 +39,6 @@ type IconName =
   | "mic"
   | "mute"
   | "send"
-  | "spark"
   | "volume";
 
 function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
@@ -98,11 +97,6 @@ function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
         <path d="M22 2 11 13" />
       </>
     ),
-    spark: (
-      <>
-        <path d="m12 2 1.2 4.1a6.5 6.5 0 0 0 4.5 4.5L22 12l-4.3 1.4a6.5 6.5 0 0 0-4.5 4.5L12 22l-1.2-4.1a6.5 6.5 0 0 0-4.5-4.5L2 12l4.3-1.4a6.5 6.5 0 0 0 4.5-4.5Z" />
-      </>
-    ),
     volume: (
       <>
         <path d="M11 5 6 9H3v6h3l5 4V5Z" />
@@ -121,30 +115,10 @@ function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
       stroke="currentColor"
       strokeLinecap="round"
       strokeLinejoin="round"
-      strokeWidth="1.7"
+      strokeWidth="1.5"
     >
       {paths[name]}
     </svg>
-  );
-}
-
-function AtlasAvatar({
-  index,
-  className = "",
-}: {
-  index: number;
-  className?: string;
-}) {
-  const column = index % 4;
-  const row = Math.floor(index / 4);
-  return (
-    <span
-      aria-hidden="true"
-      className={`lp-atlas-avatar ${className}`.trim()}
-      style={{
-        backgroundPosition: `${column * 33.333}% ${row * 100}%`,
-      }}
-    />
   );
 }
 
@@ -759,7 +733,7 @@ function LiveDemo({ anchorRef }: { anchorRef: RefObject<HTMLDivElement | null> }
           <div className="demo-panel-head">
             <div>
               <span className="demo-kicker">Live conversation</span>
-              <strong>Help, without the hunt.</strong>
+              <strong>Ask about this page</strong>
             </div>
             <div className="demo-panel-actions">
               <span className="demo-presence"><i /> Available now</span>
@@ -878,13 +852,9 @@ const steps = [
 ];
 
 const builderAvatars = [
-  { name: "Sarah", kind: "Real", imageUrl: avatarById("sarah").imageUrl },
-  {
-    name: "Sarah",
-    kind: "Animated",
-    imageUrl: "/avatars/sarah-animated-v1.webp",
-  },
-  { name: "Rumi", kind: "Animal", imageUrl: "/avatars/rumi-red-panda-v1.webp" },
+  { name: "Sarah", kind: "Sales", imageUrl: avatarById("sarah").imageUrl },
+  { name: "Rayan", kind: "Support", imageUrl: avatarById("rayan").imageUrl },
+  { name: "Grace", kind: "Enterprise", imageUrl: avatarById("grace").imageUrl },
 ];
 
 const roles = [
@@ -892,19 +862,19 @@ const roles = [
     name: avatarById("sarah").name,
     role: avatarById("sarah").title,
     imageUrl: avatarById("sarah").imageUrl,
-    line: "Turns comparison into clarity.",
+    line: "Helps visitors compare plans and choose one",
   },
   {
-    name: avatarById("anne").name,
-    role: avatarById("anne").title,
-    imageUrl: avatarById("anne").imageUrl,
-    line: "Resolves the question in context.",
+    name: avatarById("rayan").name,
+    role: avatarById("rayan").title,
+    imageUrl: avatarById("rayan").imageUrl,
+    line: "Answers support questions on the page they came from",
   },
   {
-    name: avatarById("gabriel").name,
-    role: avatarById("gabriel").title,
-    imageUrl: avatarById("gabriel").imageUrl,
-    line: "Shows the next useful step.",
+    name: avatarById("grace").name,
+    role: avatarById("grace").title,
+    imageUrl: avatarById("grace").imageUrl,
+    line: "Walks larger buyers through the options",
   },
 ];
 
@@ -1019,16 +989,13 @@ export default function LandingPage({ authenticated }: LandingPageProps) {
       <main id="main-content">
         <section className="lp-hero" id="product">
           <div className="lp-hero-copy" data-reveal>
-            <span className="lp-eyebrow">
-              <i /> Context-aware video agents
-            </span>
             <h1>
-              An agent that understands the page and{" "}
-              <em>knows what to do next.</em>
+              A video agent that knows which page your visitor is on
             </h1>
             <p>
-              Ruhana sees the products, clicks, questions, and intent behind
-              every visit. Then it talks, guides, and takes action.
+              Ruhana puts a talking avatar on your website. It reads the page,
+              the clicks, and the question, then recommends, books a meeting,
+              or hands the conversation to your team.
             </p>
             <div className="lp-hero-actions">
               <Link className="lp-button lp-button-dark" href={primaryHref}>
@@ -1039,17 +1006,6 @@ export default function LandingPage({ authenticated }: LandingPageProps) {
                 See how it works
                 <Icon name="chevron" />
               </a>
-            </div>
-            <div className="lp-hero-facts" aria-label="Product highlights">
-              <span>
-                <Icon name="check" size={15} /> Four guided steps
-              </span>
-              <span>
-                <Icon name="check" size={15} /> One-line install
-              </span>
-              <span>
-                <Icon name="check" size={15} /> Voice and chat
-              </span>
             </div>
           </div>
           <div className="lp-hero-stage" ref={heroDemoRef} aria-hidden="true">
@@ -1067,11 +1023,11 @@ export default function LandingPage({ authenticated }: LandingPageProps) {
 
         <section className="lp-context-section lp-section" id="context">
           <div className="lp-section-heading" data-reveal>
-            <span className="lp-index">01 · Context</span>
+            <span className="lp-index">Context</span>
             <h2>
-              It reads the room.
+              It answers with the page
               <br />
-              <em>Because it reads the page.</em>
+              <em>already in view</em>
             </h2>
             <p>
               A generic chatbot waits for the visitor to explain everything.
@@ -1137,9 +1093,9 @@ export default function LandingPage({ authenticated }: LandingPageProps) {
         <section className="lp-action-section lp-section">
           <div className="action-grid">
             <div className="action-copy" data-reveal>
-              <span className="lp-index lp-index-light">02 · Action</span>
+              <span className="lp-index lp-index-light">Action</span>
               <h2>
-                From hesitation to a <em>useful next step.</em>
+                Every answer ends in <em>a next step</em>
               </h2>
               <p>
                 Ruhana does more than answer. It can recommend, compare, capture
@@ -1165,7 +1121,6 @@ export default function LandingPage({ authenticated }: LandingPageProps) {
                 </p>
               </div>
               <div className="action-outcome">
-                <Icon name="spark" />
                 <div>
                   <small>Next best action</small>
                   <strong>Configure standard base</strong>
@@ -1184,7 +1139,6 @@ export default function LandingPage({ authenticated }: LandingPageProps) {
               ["04", "Handoff", "Bring in a human cleanly"],
             ].map(([number, title, body]) => (
               <article key={number}>
-                <span>{number}</span>
                 <strong>{title}</strong>
                 <small>{body}</small>
               </article>
@@ -1194,11 +1148,11 @@ export default function LandingPage({ authenticated }: LandingPageProps) {
 
         <section className="lp-builder-section lp-section" id="how-it-works">
           <div className="builder-intro" data-reveal>
-            <span className="lp-index">03 · Build</span>
+            <span className="lp-index">Build</span>
             <h2>
-              From idea to live
+              Four steps from a photo
               <br />
-              <em>in four clear steps.</em>
+              <em>to a live agent</em>
             </h2>
             <p>
               No prompt engineering. No maze of settings. Every screen answers
@@ -1221,7 +1175,7 @@ export default function LandingPage({ authenticated }: LandingPageProps) {
                 </div>
                 <div className="builder-screen builder-screen-avatar">
                   <span className="lp-kicker">Choose an avatar</span>
-                  <h3>A presence your visitors will remember.</h3>
+                  <h3>Pick who your visitors talk to</h3>
                   <div className="builder-avatar-stage" aria-live="polite">
                     {builderAvatars.map((avatar, index) => (
                       <div
@@ -1254,8 +1208,8 @@ export default function LandingPage({ authenticated }: LandingPageProps) {
                       {
                         [
                           "Sarah · Sales partner",
-                          "Sarah · Animated",
-                          "Rumi · Animal avatar",
+                          "Rayan · Support specialist",
+                          "Grace · Enterprise advisor",
                           "Sarah · Live",
                         ][activeStep]
                       }
@@ -1296,11 +1250,11 @@ export default function LandingPage({ authenticated }: LandingPageProps) {
         <section className="lp-roles-section lp-section" id="use-cases">
           <div className="roles-heading" data-reveal>
             <div>
-              <span className="lp-index">04 · One platform, many roles</span>
+              <span className="lp-index">Use cases</span>
               <h2>
-                The right presence
+                One agent per job,
                 <br />
-                <em>for every moment.</em>
+                <em>each with its own knowledge</em>
               </h2>
             </div>
             <p>
@@ -1309,7 +1263,7 @@ export default function LandingPage({ authenticated }: LandingPageProps) {
             </p>
           </div>
           <div className="role-cards" data-reveal>
-            {roles.map((role, index) => (
+            {roles.map((role) => (
               <article className="role-card" key={role.name}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -1318,16 +1272,10 @@ export default function LandingPage({ authenticated }: LandingPageProps) {
                   alt={role.name + ", " + role.role}
                   loading="lazy"
                 />
-                <div className="role-card-number">0{index + 1}</div>
                 <div className="role-card-copy">
                   <span>{role.role}</span>
                   <h3>{role.name}</h3>
                   <p>{role.line}</p>
-                </div>
-                <div className="role-wave" aria-hidden="true">
-                  {Array.from({ length: 18 }, (_, item) => (
-                    <i key={item} />
-                  ))}
                 </div>
               </article>
             ))}
@@ -1340,16 +1288,15 @@ export default function LandingPage({ authenticated }: LandingPageProps) {
 
         <section className="lp-impact-section lp-section" id="impact">
           <div className="impact-heading" data-reveal>
-            <span className="lp-index">05 · Impact</span>
+            <span className="lp-index">Impact</span>
             <h2>
-              See what changed
+              See which conversations
               <br />
-              <em>after the conversation.</em>
+              <em>led somewhere</em>
             </h2>
             <p>
-              Not a vanity dashboard. Ruhana connects conversations to outcomes
-              so you can see where it helped—and where the experience still
-              needs work.
+              Ruhana links each conversation to what happened next, so you can
+              see where it helped and where the experience still needs work.
             </p>
           </div>
           <div className="impact-dashboard" data-reveal>
@@ -1367,7 +1314,7 @@ export default function LandingPage({ authenticated }: LandingPageProps) {
                 <span>Useful outcomes</span>
                 <strong>68%</strong>
                 <small>
-                  <b>+12%</b> this month
+                  <b>+12%</b> vs last month
                 </small>
               </article>
               <article>
@@ -1441,11 +1388,11 @@ export default function LandingPage({ authenticated }: LandingPageProps) {
         <section className="lp-deploy-section lp-section" id="developers">
           <div className="deploy-card" data-reveal>
             <div className="deploy-copy">
-              <span className="lp-index lp-index-light">06 · Deploy</span>
+              <span className="lp-index lp-index-light">Deploy</span>
               <h2>
-                One line between
+                Install it with
                 <br />
-                built and <em>live.</em>
+                <em>one script tag</em>
               </h2>
               <p>
                 Paste the Ruhana snippet before your closing body tag. The
@@ -1497,21 +1444,13 @@ export default function LandingPage({ authenticated }: LandingPageProps) {
         </section>
 
         <section className="lp-final-section">
-          <div className="final-avatar-field" aria-hidden="true">
-            {[0, 1, 2, 4, 5, 6, 7].map((index) => (
-              <AtlasAvatar index={index} key={index} />
-            ))}
-          </div>
           <div className="final-copy" data-reveal>
-            <span className="lp-eyebrow">
-              <i /> Ready when your visitors are
-            </span>
             <h2>
-              Make every visit
+              Give your visitors
               <br />
-              <em>feel understood.</em>
+              <em>someone to ask</em>
             </h2>
-            <p>Build your first high-IQ sales or support avatar in minutes.</p>
+            <p>Build a sales or support avatar, then paste one line to put it live.</p>
             <Link className="lp-button lp-button-dark" href={primaryHref}>
               {primaryLabel}
               <Icon name="arrow" />
@@ -1557,7 +1496,7 @@ export default function LandingPage({ authenticated }: LandingPageProps) {
         </div>
         <div className="footer-bottom">
           <span>© {new Date().getFullYear()} Ruhana AI</span>
-          <span>Built for useful conversations.</span>
+          <span>Built for useful conversations</span>
         </div>
       </footer>
     </div>

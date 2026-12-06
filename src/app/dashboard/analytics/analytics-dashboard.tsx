@@ -50,7 +50,7 @@ const pageContent: Record<
   overview: {
     eyebrow: "Analytics",
     title: "Business impact",
-    description: "Understand what your agents change—from first conversation to final outcome.",
+    description: "What your agents changed, from first conversation to final outcome.",
   },
   results: {
     eyebrow: "Analytics · Outcomes",
@@ -243,7 +243,7 @@ function MetricCards({ metrics }: { metrics: MetricSnapshot }) {
           <strong>{metric.value}</strong>
           {hasActivity ? (
             <span>
-              <b className="ruh-positive-change">↑ {metric.change}%</b> {metric.note}
+              <b className={metric.change < 0 ? "ruh-negative-change" : "ruh-positive-change"}>{metric.change < 0 ? "↓" : "↑"} {Math.abs(metric.change)}%</b> {metric.note}
             </span>
           ) : (
             <span>No live activity in this view</span>
@@ -715,7 +715,7 @@ function Insights({
         </section>
 
         <aside className="ruh-data-card ruh-impact-note">
-          <p className="ruh-data-eyebrow">Ruhana signal</p>
+          <p className="ruh-data-eyebrow">Insight</p>
           <strong>Pricing visitors are your highest-value audience.</strong>
           <p>They account for 32% of conversations but 58% of agent-assisted revenue.</p>
           <span><b>2.4×</b> higher outcome rate after an agent answers an implementation question.</span>
@@ -760,8 +760,8 @@ function Insights({
       <section className="ruh-recommendation-grid" aria-labelledby="recommendations-title">
         <div className="ruh-recommendation-intro">
           <p className="ruh-data-eyebrow">Recommended next moves</p>
-          <h2 id="recommendations-title">Turn insight into improvement</h2>
-          <p>Prioritized from visitor behavior and successful conversations.</p>
+          <h2 id="recommendations-title">What to change next</h2>
+          <p>Ranked by visitor behavior and conversations that converted.</p>
         </div>
         {recommendations.map((item) => (
           <article className="ruh-data-card ruh-recommendation-card" key={item.title}>
@@ -1076,7 +1076,7 @@ function AnalyticsDashboardInner({ view }: { view: AnalyticsView }) {
 
 export function AnalyticsDashboard({ view }: { view: AnalyticsView }) {
   return (
-    <Suspense fallback={<div className="ruh-page-stack ruh-analytics-page"><p>Loading analytics...</p></div>}>
+    <Suspense fallback={<div className="ruh-page-stack ruh-analytics-page"><p>Loading analytics…</p></div>}>
       <AnalyticsDashboardInner view={view} />
     </Suspense>
   );

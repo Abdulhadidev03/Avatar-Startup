@@ -59,61 +59,31 @@
 .ruh-auth-logo-link .ruh-logo span,
 .ruh-auth-mobile-logo .ruh-logo span { font-size: 20px; font-weight: 680; letter-spacing: -.05em; }
 
-.ruh-auth-halo {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: min(58vw, 720px);
-  aspect-ratio: 1;
-  transform: translate(-50%, -57%);
+.ruh-auth-faces {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  width: min(100%, 440px);
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 56px 0 44px;
   pointer-events: none;
 }
 
-.ruh-auth-halo::before,
-.ruh-auth-halo::after {
-  position: absolute;
-  border-radius: 50%;
-  content: "";
-}
-
-.ruh-auth-halo::before {
-  inset: 16%;
-  background: radial-gradient(circle, rgba(248,248,241,.19), rgba(248,248,241,.025) 43%, transparent 68%);
-  filter: blur(3px);
-}
-
-.ruh-auth-halo::after {
-  inset: 3%;
-  border: 1px solid rgba(246, 247, 241, .12);
-  box-shadow: inset 0 0 60px rgba(246,247,241,.035);
-}
-
-.ruh-auth-halo-ring {
-  position: absolute;
-  border: 1px solid rgba(246,247,241,.13);
-  border-radius: 50%;
-}
-
-.ruh-auth-halo-ring-one { inset: 10%; animation: ruh-auth-drift 18s ease-in-out infinite alternate; }
-.ruh-auth-halo-ring-two { inset: 25%; border-style: dashed; opacity: .6; animation: ruh-auth-turn 28s linear infinite; }
-
-.ruh-auth-atlas-tile {
-  position: absolute;
-  overflow: hidden;
+.ruh-auth-faces img {
   display: block;
-  width: 35%;
-  aspect-ratio: 3 / 4;
-  border: 1px solid rgba(248,248,241,.25);
-  border-radius: 38% 38% 34% 34% / 30% 30% 44% 44%;
-  background-image: linear-gradient(180deg, rgba(20,23,24,0), rgba(20,23,24,.4)), url("/avatars/ruhana-avatar-atlas.png");
-  background-position: center, var(--atlas-position);
-  background-size: auto, 400% 200%;
-  box-shadow: 0 24px 70px rgba(0,0,0,.32);
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  border: 1px solid rgba(248,248,241,.14);
+  border-radius: 16px;
+  object-fit: cover;
 }
 
-.ruh-auth-atlas-one { --atlas-position: 0% 0%; top: 11%; left: 31%; transform: rotate(-7deg); animation: ruh-auth-float-one 10s ease-in-out infinite alternate; }
-.ruh-auth-atlas-two { --atlas-position: 66.67% 100%; right: 6%; bottom: 18%; opacity: .68; transform: rotate(13deg) scale(.84); animation: ruh-auth-float-two 13s ease-in-out infinite alternate; }
-.ruh-auth-atlas-three { --atlas-position: 33.33% 0%; bottom: 7%; left: 8%; opacity: .54; transform: rotate(-18deg) scale(.72); animation: ruh-auth-float-three 15s ease-in-out infinite alternate; }
+@media (max-height: 860px) {
+  .ruh-auth-faces { width: min(100%, 280px); gap: 8px; margin: 40px 0 24px; }
+  .ruh-auth-faces img { border-radius: 12px; }
+}
 
 .ruh-auth-story-copy { position: relative; z-index: 1; max-width: 590px; }
 .ruh-auth-eyebrow { margin: 0 0 13px; color: inherit; font-size: 10px; font-weight: 700; letter-spacing: .15em; line-height: 1.4; text-transform: uppercase; }
@@ -172,17 +142,12 @@
 .ruh-auth-code-input { letter-spacing: .36em; text-align: center; font-family: var(--font-geist-mono), ui-monospace, monospace; font-size: 19px !important; font-weight: 650; }
 .ruh-auth-text-button { width: fit-content; margin: 6px auto 0; }
 
-@keyframes ruh-auth-drift { from { transform: rotate(-7deg) scale(.96); } to { transform: rotate(9deg) scale(1.035); } }
-@keyframes ruh-auth-turn { to { transform: rotate(360deg); } }
-@keyframes ruh-auth-float-one { from { translate: -8px -9px; } to { translate: 10px 12px; } }
-@keyframes ruh-auth-float-two { from { translate: 8px 9px; } to { translate: -10px -11px; } }
-@keyframes ruh-auth-float-three { from { translate: -6px 9px; } to { translate: 9px -9px; } }
 
 @media (max-width: 940px) {
   .ruh-auth-page { grid-template-columns: minmax(0, .86fr) minmax(390px, 1fr); }
   .ruh-auth-story { padding: 34px; }
   .ruh-auth-logo-link { top: 32px; left: 34px; }
-  .ruh-auth-halo { width: min(65vw, 580px); }
+  .ruh-auth-faces { width: min(100%, 380px); margin-bottom: 36px; }
   .ruh-auth-story h1 { font-size: clamp(38px, 5vw, 58px); }
   .ruh-auth-panel { padding: 42px; }
 }
@@ -191,7 +156,7 @@
   .ruh-auth-page { display: block; min-height: 100dvh; }
   .ruh-auth-story { min-height: 295px; justify-content: flex-end; padding: 28px 24px; }
   .ruh-auth-logo-link { display: none; }
-  .ruh-auth-halo { top: 47%; right: -3%; left: auto; width: 360px; transform: translateY(-50%); opacity: .62; }
+  .ruh-auth-faces { display: none; }
   .ruh-auth-story-copy { max-width: 420px; }
   .ruh-auth-story h1 { max-width: 370px; font-size: clamp(38px, 10vw, 53px); }
   .ruh-auth-story-copy > p:last-child { max-width: 330px; margin-top: 12px; font-size: 13px; }
@@ -203,7 +168,6 @@
 
 @media (max-width: 420px) {
   .ruh-auth-story { min-height: 267px; padding: 23px 18px; }
-  .ruh-auth-halo { right: -100px; width: 330px; }
   .ruh-auth-story h1 { font-size: 37px; }
   .ruh-auth-panel { min-height: calc(100dvh - 267px); padding: 29px 18px 36px; }
   .ruh-auth-mobile-logo { margin-bottom: 34px; }
@@ -212,8 +176,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ruh-auth-halo-ring,
-  .ruh-auth-atlas-tile { animation: none !important; }
   .ruh-auth-google-button,
   .ruh-auth-primary-button { transition: none; }
 }

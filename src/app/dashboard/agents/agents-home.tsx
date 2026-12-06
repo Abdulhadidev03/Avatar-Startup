@@ -209,7 +209,7 @@ export function AgentsHome() {
   return (
     <div className="ruh-page-stack ruh-agents-home">
       <div className="ruh-page-heading">
-        <div><p className="ruh-kicker">Agents</p><h1>My agents</h1><p>Create, launch, and improve every website agent from one place.</p></div>
+        <div><p className="ruh-kicker">Agents</p><h1>My agents</h1><p>Create, launch, and edit your website agents.</p></div>
         <button className="ruh-primary-button" type="button" onClick={() => setChooserOpen(true)}>
           <Icon name="plus" width="17" height="17" /> Create agent
         </button>

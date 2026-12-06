@@ -18,7 +18,7 @@ export const metadata: Metadata = {
     template: "%s · Ruhana AI",
   },
   description:
-    "Build a high-IQ video agent that understands each visitor's page, intent, and next best action—then deploy it to your website in minutes.",
+    "A video agent for your website that knows which page each visitor is on, answers their question, and helps them take the next step.",
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"),
   openGraph: {
     title: "Ruhana AI · Context-aware video agents",

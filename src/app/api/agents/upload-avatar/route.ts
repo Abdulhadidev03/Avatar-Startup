@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase";
+import { getAuthenticatedRuhanaUser } from "@/lib/supabase/server";
 
 const ANAM_BASE = "https://api.anam.ai/v1";
 
@@ -9,41 +10,13 @@ function anamHeaders() {
   return { Authorization: `Bearer ${apiKey}` };
 }
 
-/**
- * Find and delete any existing one-shot (custom) avatars to free the slot.
- * Anam's non-enterprise plans only allow 1 custom avatar at a time.
- */
-async function freeAnamAvatarSlot(headers: { Authorization: string }) {
-  try {
-    const listRes = await fetch(`${ANAM_BASE}/avatars`, { headers, cache: "no-store" });
-    if (!listRes.ok) return;
-
-    const payload = await listRes.json();
-    const avatars = Array.isArray(payload)
-      ? payload
-      : Array.isArray(payload?.data)
-        ? payload.data
-        : [];
-
-    const customAvatars = avatars.filter(
-      (a: { createdByOrganizationId?: string | null }) => a.createdByOrganizationId != null,
-    );
-
-    for (const avatar of customAvatars) {
-      if (!avatar.id) continue;
-      await fetch(`${ANAM_BASE}/avatars/${avatar.id}`, {
-        method: "DELETE",
-        headers,
-      });
-      console.log("Deleted old Anam avatar:", avatar.id, avatar.displayName);
-    }
-  } catch (err) {
-    console.error("Failed to free Anam avatar slot:", err);
-  }
-}
-
 export async function POST(req: Request) {
   try {
+    const auth = await getAuthenticatedRuhanaUser();
+    if (!auth.user) {
+      return NextResponse.json({ error: "Sign in to upload an avatar." }, { status: 401 });
+    }
+
     const headers = anamHeaders();
     if (!headers) {
       return NextResponse.json({ error: "Anam is not configured." }, { status: 503 });
@@ -84,10 +57,7 @@ export async function POST(req: Request) {
 
     const publicUrl = urlData.publicUrl;
 
-    // 2. Free existing custom avatar slot (plan limit: 1 one-shot avatar)
-    await freeAnamAvatarSlot(headers);
-
-    // 3. Create talking avatar on Anam via multipart (more reliable than remote URL fetch)
+    // 2. Create talking avatar on Anam via multipart (more reliable than remote URL fetch)
     const anamForm = new FormData();
     anamForm.append("displayName", displayName.length >= 3 ? displayName : "Custom Avatar");
     anamForm.append("avatarModel", "cara-4");
