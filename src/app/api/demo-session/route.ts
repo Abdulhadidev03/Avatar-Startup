@@ -21,6 +21,26 @@ function allowed(ip: string) {
   return true;
 }
 
+// Anam accepts a session token for any avatar id and only fails once the video
+// starts, so check that a picked avatar really exists on this key first.
+const avatarCheck = new Map<string, { ok: boolean; expiresAt: number }>();
+async function avatarExists(apiKey: string, avatarId: string) {
+  const cached = avatarCheck.get(avatarId);
+  if (cached && cached.expiresAt > Date.now()) return cached.ok;
+  let ok = false;
+  try {
+    const response = await fetch(`https://api.anam.ai/v1/avatars/${avatarId}`, {
+      headers: { Authorization: `Bearer ${apiKey}` },
+      cache: "no-store",
+    });
+    ok = response.ok;
+  } catch {
+    ok = false;
+  }
+  avatarCheck.set(avatarId, { ok, expiresAt: Date.now() + 10 * 60 * 1000 });
+  return ok;
+}
+
 function mintSessionToken(apiKey: string, persona: { name: string; avatarId: string; voiceId: string }) {
   return fetch("https://api.anam.ai/v1/auth/session-token", {
     method: "POST",
@@ -80,9 +100,10 @@ export async function POST(request: NextRequest) {
       voiceId: agent?.anam_voice_id ?? process.env.ANAM_VOICE_ID ?? "",
     };
 
-    let persona = picked
-      ? { name: picked.name, avatarId: picked.anamAvatarId, voiceId: picked.voiceId }
-      : fallback;
+    let persona =
+      picked && (await avatarExists(apiKey, picked.anamAvatarId))
+        ? { name: picked.name, avatarId: picked.anamAvatarId, voiceId: picked.voiceId }
+        : fallback;
     if (!persona.avatarId) throw new Error("No avatar is configured");
     if (!persona.voiceId) throw new Error("No voice is configured");
 
