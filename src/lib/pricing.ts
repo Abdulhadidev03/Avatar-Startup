@@ -1,17 +1,20 @@
 export type SelfServePlanName = "Launch" | "Growth" | "Scale";
 
+// Ruhana sells live avatar time, like other real-time avatar platforms:
+// a monthly plan with included minutes, a per-minute rate after that, and a
+// limit on how many calls can run at the same time. No per-website pricing.
 export type PricingPlan = {
   name: SelfServePlanName | "Enterprise";
   priceMonthly: number;
   priceLabel: string;
   minutes: number;
   minutesLabel: string;
-  agents: string;
-  websites: string;
-  concurrency: string;
   overage: string;
+  concurrency: string;
+  customAvatars: string;
+  languages: string;
+  bestFor: string;
   description: string;
-  analytics: string;
   features: readonly string[];
   support: string;
   tone: "sky" | "mineral" | "clay" | "lavender";
@@ -24,14 +27,14 @@ export const selfServePricingPlans: readonly PricingPlan[] = [
     priceMonthly: 39,
     priceLabel: "$39",
     minutes: 100,
-    minutesLabel: "100 connected minutes",
-    agents: "1 agent",
-    websites: "1 website",
-    concurrency: "1 live session",
+    minutesLabel: "100 live minutes",
     overage: "$0.32 / minute",
-    description: "For one team putting its first useful video agent on a live website.",
-    analytics: "Lead, booking, resolution, and conversation outcomes",
-    features: ["Ruhana avatar or your own photo", "Conversation transcripts", "Email support"],
+    concurrency: "1 call",
+    customAvatars: "1",
+    languages: "52",
+    bestFor: "A first pilot with real customers",
+    description: "For trying a talking avatar with real customers before you commit.",
+    features: ["Every Ruhana avatar", "Voice and chat", "Transcripts"],
     support: "Email support",
     tone: "sky",
   },
@@ -40,14 +43,14 @@ export const selfServePricingPlans: readonly PricingPlan[] = [
     priceMonthly: 129,
     priceLabel: "$129",
     minutes: 400,
-    minutesLabel: "400 connected minutes",
-    agents: "3 agents",
-    websites: "3 websites",
-    concurrency: "3 live sessions",
+    minutesLabel: "400 live minutes",
     overage: "$0.29 / minute",
-    description: "For growing sales and support teams that need actions and clearer attribution.",
-    analytics: "Journey funnels, intent signals, and agent comparison",
-    features: ["Integrations and custom actions", "Conversation transcripts", "Priority support"],
+    concurrency: "3 calls",
+    customAvatars: "5",
+    languages: "52",
+    bestFor: "Sales or support, every day",
+    description: "For teams putting a face on sales or support every day.",
+    features: ["Every Ruhana avatar", "Your own avatar from a photo", "Transcripts and outcomes"],
     support: "Priority support",
     tone: "mineral",
     recommended: true,
@@ -57,14 +60,14 @@ export const selfServePricingPlans: readonly PricingPlan[] = [
     priceMonthly: 349,
     priceLabel: "$349",
     minutes: 1200,
-    minutesLabel: "1,200 connected minutes",
-    agents: "10 agents",
-    websites: "10 websites",
-    concurrency: "6 live sessions",
+    minutesLabel: "1,200 live minutes",
     overage: "$0.27 / minute",
-    description: "For multi-site teams making Ruhana part of a repeatable customer journey.",
-    analytics: "Revenue attribution, conversion exports, and workspace reporting",
-    features: ["Webhooks and team controls", "Conversation transcripts", "Launch review"],
+    concurrency: "6 calls",
+    customAvatars: "20",
+    languages: "52",
+    bestFor: "Busy products and peak hours",
+    description: "For busy products where lots of people talk to your avatars at once.",
+    features: ["Everything in Growth", "Webhooks and team access", "Launch review with our team"],
     support: "Priority support + launch review",
     tone: "clay",
   },
@@ -74,15 +77,15 @@ export const enterprisePricingPlan: PricingPlan = {
   priceMonthly: 999,
   priceLabel: "From $999",
   minutes: 3500,
-  minutesLabel: "3,500+ connected minutes",
-  agents: "Custom agents",
-  websites: "Custom websites",
-  concurrency: "Custom concurrency",
+  minutesLabel: "3,500+ live minutes",
   overage: "From $0.26 / minute",
-  description: "For regulated, high-volume, or deeply integrated customer experiences.",
-  analytics: "Custom KPI model, governance, exports, and success reporting",
-  features: ["Private cloud or on-premise pathway", "SSO, SLA, and governance", "Success engineering"],
-  support: "Dedicated success engineering",
+  concurrency: "Custom",
+  customAvatars: "Unlimited",
+  languages: "52",
+  bestFor: "Banks, retail chains and kiosks",
+  description: "For branches, kiosks and big teams that need many calls at once.",
+  features: ["Kiosks and in-store screens", "Private cloud and data controls", "A team that builds it with you"],
+  support: "Dedicated team",
   tone: "lavender",
 };
 

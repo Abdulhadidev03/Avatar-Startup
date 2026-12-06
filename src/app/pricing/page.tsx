@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Pricing",
   description:
-    "Simple paid plans for context-aware Ruhana video agents, with deployment, transcripts, actions, and outcome analytics included.",
+    "Ruhana pricing. Plans by live minutes and calls at once, with our own avatar library, voice and chat, and transcripts included.",
 };
 
 function CheckIcon() {
@@ -64,17 +64,20 @@ export default async function PricingPage() {
       <main id="pricing-main">
         <section className="pricing-hero">
           <div className="pricing-hero-copy">
-            <span className="pricing-eyebrow"><i /> Simple, outcome-ready pricing</span>
-            <h1>Choose the room your agent needs to <em>make an impact.</em></h1>
+            <span className="pricing-eyebrow"><i /> Pricing</span>
+            <h1>Pay for the time your avatar spends <em>talking to people.</em></h1>
             <p>
-              Every Ruhana plan includes the agent builder, website deployment, conversations,
-              transcripts, and business-impact analytics. Upgrade for more agents, capacity, and control.
+              Every plan comes with our avatar library, voice and chat, transcripts and the
+              website widget. You pay for live minutes. When nobody&apos;s talking, you&apos;re not paying.
+            </p>
+            <p>
+              Want to try it first? <Link href="/">Talk to Sarah on our homepage.</Link> It&apos;s free.
             </p>
           </div>
           <aside className="pricing-hero-note" aria-label="How Ruhana bills">
             <span>How billing works</span>
-            <strong>Platform access + connected minutes.</strong>
-            <p>You pay for real conversation time. Idle widgets do not use the included allowance.</p>
+            <strong>A monthly plan plus live minutes.</strong>
+            <p>Minutes only count while a call is live. Need more people talking at the same time? Move up a plan.</p>
             <div><b>USD</b><b>Monthly</b><b>Cancel anytime</b></div>
           </aside>
         </section>
@@ -82,8 +85,8 @@ export default async function PricingPage() {
         <section className="pricing-plans" aria-labelledby="plans-heading">
           <div className="pricing-section-heading">
             <span>01 · Plans</span>
-            <h2 id="plans-heading">Four plans. No feature maze.</h2>
-            <p>Start with the deployment you need now. Connected-minute overage keeps a successful agent online.</p>
+            <h2 id="plans-heading">Pick a plan by minutes and calls at once.</h2>
+            <p>If you run out of minutes, your avatar keeps talking at your plan&apos;s per-minute rate.</p>
           </div>
 
           <div className="pricing-grid">
@@ -109,13 +112,13 @@ export default async function PricingPage() {
                     <small>{plan.overage} after that</small>
                   </div>
                   <dl className="pricing-plan-facts">
-                    <div><dt>Agents</dt><dd>{plan.agents}</dd></div>
-                    <div><dt>Websites</dt><dd>{plan.websites}</dd></div>
-                    <div><dt>Concurrent</dt><dd>{plan.concurrency}</dd></div>
+                    <div><dt>At once</dt><dd>{plan.concurrency}</dd></div>
+                    <div><dt>Custom avatars</dt><dd>{plan.customAvatars}</dd></div>
+                    <div><dt>Languages</dt><dd>{plan.languages}</dd></div>
                   </dl>
                   <div className="pricing-analytics">
-                    <span>Included analytics</span>
-                    <strong>{plan.analytics}</strong>
+                    <span>Best for</span>
+                    <strong>{plan.bestFor}</strong>
                   </div>
                   <ul>
                     {plan.features.map((feature) => (
@@ -129,20 +132,20 @@ export default async function PricingPage() {
               );
             })}
           </div>
-          <p className="pricing-fine-print">Prices exclude applicable taxes. Connected minutes are measured by actual live session time.</p>
+          <p className="pricing-fine-print">Prices exclude taxes. Minutes are measured by actual live call time.</p>
         </section>
 
         <section className="pricing-included" aria-labelledby="included-heading">
           <div className="pricing-section-heading pricing-section-heading-light">
             <span>02 · Included</span>
-            <h2 id="included-heading">The complete customer journey starts on every plan.</h2>
+            <h2 id="included-heading">Every plan comes with this.</h2>
           </div>
           <div className="pricing-included-grid">
             {[
-              ["Observe", "Page, product, click, and journey context shape the conversation."],
-              ["Converse", "Visitors can speak or type while the agent keeps the thread coherent."],
-              ["Act", "Capture leads, qualify intent, book, recommend, or hand off cleanly."],
-              ["Measure", "See conversations become outcomes instead of stopping at usage counts."],
+              ["Real faces", "Our own realistic avatars, or one made from your photo."],
+              ["Voice and chat", "People can talk or type, and the avatar answers in their language."],
+              ["Knows the page", "It sees what the visitor is looking at and helps with exactly that."],
+              ["Transcripts", "Read every conversation and see what it led to."],
             ].map(([title, body], index) => (
               <article key={title}><span>0{index + 1}</span><h3>{title}</h3><p>{body}</p></article>
             ))}
@@ -152,21 +155,21 @@ export default async function PricingPage() {
         <section className="pricing-compare" aria-labelledby="compare-heading">
           <div className="pricing-section-heading">
             <span>03 · Compare</span>
-            <h2 id="compare-heading">The practical differences, at a glance.</h2>
+            <h2 id="compare-heading">Every plan side by side.</h2>
           </div>
           <div className="pricing-table-wrap">
             <table>
               <thead>
-                <tr><th scope="col">Capability</th>{pricingPlans.map((plan) => <th scope="col" key={plan.name}>{plan.name}</th>)}</tr>
+                <tr><th scope="col">What you get</th>{pricingPlans.map((plan) => <th scope="col" key={plan.name}>{plan.name}</th>)}</tr>
               </thead>
               <tbody>
-                <tr><th scope="row">Connected minutes</th>{pricingPlans.map((plan) => <td key={plan.name}>{plan.minutesLabel.replace(" connected minutes", "")}</td>)}</tr>
-                <tr><th scope="row">Agents</th>{pricingPlans.map((plan) => <td key={plan.name}>{plan.agents}</td>)}</tr>
-                <tr><th scope="row">Websites</th>{pricingPlans.map((plan) => <td key={plan.name}>{plan.websites}</td>)}</tr>
-                <tr><th scope="row">Live sessions</th>{pricingPlans.map((plan) => <td key={plan.name}>{plan.concurrency}</td>)}</tr>
-                <tr><th scope="row">Own photo or Ruhana avatar</th>{pricingPlans.map((plan) => <td className="has-check" key={plan.name}><CheckIcon /><span className="pricing-visually-hidden">Included</span></td>)}</tr>
+                <tr><th scope="row">Live minutes included</th>{pricingPlans.map((plan) => <td key={plan.name}>{plan.minutesLabel.replace(" live minutes", "")}</td>)}</tr>
+                <tr><th scope="row">Each extra minute</th>{pricingPlans.map((plan) => <td key={plan.name}>{plan.overage.replace(" / minute", "")}</td>)}</tr>
+                <tr><th scope="row">Calls at once</th>{pricingPlans.map((plan) => <td key={plan.name}>{plan.concurrency}</td>)}</tr>
+                <tr><th scope="row">Custom avatars</th>{pricingPlans.map((plan) => <td key={plan.name}>{plan.customAvatars}</td>)}</tr>
+                <tr><th scope="row">Ruhana avatar library</th>{pricingPlans.map((plan) => <td className="has-check" key={plan.name}><CheckIcon /><span className="pricing-visually-hidden">Included</span></td>)}</tr>
+                <tr><th scope="row">Voice and chat in 52 languages</th>{pricingPlans.map((plan) => <td className="has-check" key={plan.name}><CheckIcon /><span className="pricing-visually-hidden">Included</span></td>)}</tr>
                 <tr><th scope="row">Transcripts and history</th>{pricingPlans.map((plan) => <td className="has-check" key={plan.name}><CheckIcon /><span className="pricing-visually-hidden">Included</span></td>)}</tr>
-                <tr><th scope="row">Outcome analytics</th>{pricingPlans.map((plan) => <td key={plan.name}>{plan.analytics}</td>)}</tr>
                 <tr><th scope="row">Support</th>{pricingPlans.map((plan) => <td key={plan.name}>{plan.support}</td>)}</tr>
               </tbody>
             </table>
@@ -175,59 +178,63 @@ export default async function PricingPage() {
 
         <section className="pricing-enterprise">
           <div>
-            <span className="pricing-eyebrow pricing-eyebrow-light"><i /> Enterprise pathway</span>
-            <h2>Your customer experience, inside <em>your boundaries.</em></h2>
+            <span className="pricing-eyebrow pricing-eyebrow-light"><i /> Enterprise</span>
+            <h2>Avatars for branches, kiosks and <em>big teams.</em></h2>
           </div>
           <div className="pricing-enterprise-copy">
-            <p>For teams that need private deployment, tighter governance, custom actions, or a KPI model shaped around their operation.</p>
+            <p>For banks, retail chains and anyone who needs lots of calls at once, avatars made just for their brand, or a private setup.</p>
             <ul>
-              <li><CheckIcon /> Private cloud or on-premise pathway</li>
-              <li><CheckIcon /> SSO, governance, and custom retention</li>
-              <li><CheckIcon /> Integration and success engineering</li>
+              <li><CheckIcon /> As many calls at once as you need</li>
+              <li><CheckIcon /> Your own branded avatars</li>
+              <li><CheckIcon /> Private cloud and data controls</li>
             </ul>
-            <a className="pricing-button pricing-button-paper" href="mailto:sales@ruhanaai.com?subject=Ruhana%20Enterprise">Plan an enterprise deployment<ArrowIcon /></a>
+            <a className="pricing-button pricing-button-paper" href="mailto:sales@ruhanaai.com?subject=Ruhana%20Enterprise">Talk to us<ArrowIcon /></a>
           </div>
         </section>
 
         <section className="pricing-faq" aria-labelledby="faq-heading">
           <div className="pricing-section-heading">
             <span>04 · Questions</span>
-            <h2 id="faq-heading">Clear before you commit.</h2>
+            <h2 id="faq-heading">Questions people ask us.</h2>
           </div>
           <div className="pricing-faq-list">
             <details>
-              <summary>What counts as a connected minute?<span>+</span></summary>
-              <p>Only time inside an active live agent session. A visitor seeing the closed widget does not consume minutes.</p>
+              <summary>What counts as a minute?<span>+</span></summary>
+              <p>Only time on a live call with your avatar. If the widget is closed, it costs nothing.</p>
             </details>
             <details>
-              <summary>Can I use my own picture?<span>+</span></summary>
-              <p>Yes. You can start with a Ruhana avatar or create a private avatar from your own approved image.</p>
+              <summary>What does &quot;calls at once&quot; mean?<span>+</span></summary>
+              <p>It&apos;s how many people can be on a live call with your avatars at the same moment.</p>
             </details>
             <details>
-              <summary>Do analytics cost extra?<span>+</span></summary>
-              <p>No. Every paid plan includes outcome analytics; higher tiers add deeper attribution, comparison, exports, and governance.</p>
+              <summary>Can I use my own face or my own avatar?<span>+</span></summary>
+              <p>Yes. Upload a photo you have the rights to and we&apos;ll turn it into a talking avatar. Or pick one of ours.</p>
             </details>
             <details>
-              <summary>What happens when I use my allowance?<span>+</span></summary>
-              <p>Your agent can stay available at the plan&apos;s connected-minute overage rate. Workspace owners can set usage alerts.</p>
+              <summary>Who made the Ruhana avatars?<span>+</span></summary>
+              <p>We did. Every avatar in the Ruhana library is made by our team.</p>
             </details>
             <details>
-              <summary>Can we start with a design partnership?<span>+</span></summary>
-              <p>Yes. Contact us for a focused launch where the success metric and integration scope are agreed before deployment.</p>
+              <summary>What happens when I run out of minutes?<span>+</span></summary>
+              <p>Your avatar keeps talking, and extra minutes are charged at your plan&apos;s rate.</p>
+            </details>
+            <details>
+              <summary>Can we start with a pilot?<span>+</span></summary>
+              <p>Yes. Tell us what you want to test and we&apos;ll set it up with you.</p>
             </details>
           </div>
         </section>
 
         <section className="pricing-final">
-          <span>Ready when your visitors are</span>
-          <h2>Put a useful agent on your website.</h2>
-          <p>Start simple. Measure what changes. Scale the conversations that work.</p>
+          <span>Start today</span>
+          <h2>Start with one avatar.</h2>
+          <p>Pick a face, tell it what it should know, and put it on your site today.</p>
           <Link className="pricing-button pricing-button-dark" href={appHref}>{appLabel}<ArrowIcon /></Link>
         </section>
       </main>
 
       <footer className="pricing-footer">
-        <div className="pricing-footer-top"><RuhanaLogo href="/" /><p>Context-aware video agents for sales, support, and measurable customer outcomes.</p></div>
+        <div className="pricing-footer-top"><RuhanaLogo href="/" /><p>Real-time video avatars for sales and support.</p></div>
         <nav aria-label="Footer navigation">
           <Link href="/">Home</Link>
           <Link href="/#how-it-works">How it works</Link>
