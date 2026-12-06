@@ -53,24 +53,29 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
           <RuhanaLogo href={null} />
         </Link>
 
-        <div className="ruh-auth-halo" aria-hidden="true">
-          <span className="ruh-auth-halo-ring ruh-auth-halo-ring-one" />
-          <span className="ruh-auth-halo-ring ruh-auth-halo-ring-two" />
-          <span className="ruh-auth-atlas-tile ruh-auth-atlas-one" />
-          <span className="ruh-auth-atlas-tile ruh-auth-atlas-two" />
-          <span className="ruh-auth-atlas-tile ruh-auth-atlas-three" />
+        <div className="ruh-auth-faces" aria-hidden="true">
+          {[
+            ["sarah", 168, "50%", "38%"],
+            ["adam", 112, "24%", "22%"],
+            ["grace", 118, "78%", "24%"],
+            ["tomas", 92, "18%", "62%"],
+            ["sarah-cartoon", 96, "80%", "64%"],
+            ["rumi", 78, "52%", "78%"],
+          ].map(([slug, size, left, top], index) => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img alt="" key={slug} src={`/avatars/library/${slug}.webp`} style={{ "--s": `${size}px`, "--x": left, "--y": top, "--i": index } as React.CSSProperties} />
+          ))}
         </div>
 
         <div className="ruh-auth-story-copy">
-          <p className="ruh-auth-eyebrow">Ruhana workspace</p>
-          <h1 id="ruh-auth-story-title">A more human welcome for every visitor.</h1>
-          <p>Build, launch, and improve video agents from one calm workspace.</p>
+          <h1 id="ruh-auth-story-title">Create expressive avatars for your business.</h1>
+          <p>Sign in to build, test and launch avatars your customers can see and talk to.</p>
         </div>
 
-        <div className="ruh-auth-story-note" aria-label="Ruhana product promise">
-          <span aria-hidden="true">✦</span>
-          <p>Clear context. Confident conversations. Useful outcomes.</p>
-        </div>
+        <Link className="ruh-auth-story-note" href="/?call=sarah">
+          <span aria-hidden="true">●</span>
+          <p>Not sure yet? Talk to Sarah first. It&apos;s free.</p>
+        </Link>
       </section>
 
       <section className="ruh-auth-panel" aria-labelledby="sign-in-title">

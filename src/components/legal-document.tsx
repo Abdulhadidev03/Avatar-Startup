@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { RuhanaLogo } from "./ruhana-logo";
+import { SiteFooter, SiteNav } from "./site-chrome";
 
 export type LegalSectionLink = {
   href: string;
@@ -27,25 +27,17 @@ export function LegalDocument({
   children,
 }: LegalDocumentProps) {
   return (
-    <div className="legal-page">
+    <div className="rh-root legal-page">
       <a className="legal-skip-link" href="#legal-document">
         Skip to document
       </a>
 
-      <header className="legal-header">
-        <RuhanaLogo href="/" />
-        <nav aria-label="Legal documents">
-          <Link aria-current={current === "privacy" ? "page" : undefined} href="/privacy">
-            Privacy
-          </Link>
-          <Link aria-current={current === "terms" ? "page" : undefined} href="/terms">
-            Terms
-          </Link>
-          <Link className="legal-header-action" href="/sign-in">
-            Sign in
-          </Link>
-        </nav>
-      </header>
+      <SiteNav authenticated={false} />
+
+      <nav aria-label="Legal documents" className="legal-switch">
+        <Link aria-current={current === "privacy" ? "page" : undefined} href="/privacy">Privacy Policy</Link>
+        <Link aria-current={current === "terms" ? "page" : undefined} href="/terms">Terms of Service</Link>
+      </nav>
 
       <main className="legal-main" id="legal-document">
         <section className="legal-intro">
@@ -75,19 +67,7 @@ export function LegalDocument({
         </div>
       </main>
 
-      <footer className="legal-footer">
-        <div>
-          <RuhanaLogo href="/" />
-          <p>Context-aware video agents for useful conversations.</p>
-        </div>
-        <nav aria-label="Footer">
-          <Link href="/">Product</Link>
-          <Link href="/privacy">Privacy Policy</Link>
-          <Link href="/terms">Terms of Service</Link>
-          <a href="mailto:support@ruhanaai.com">Contact</a>
-        </nav>
-        <p>© {new Date().getFullYear()} Ruhana AI</p>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

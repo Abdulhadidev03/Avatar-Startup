@@ -8,7 +8,7 @@ import { selfServePricingPlans, type SelfServePlanName } from "@/lib/pricing";
 type PlanName = SelfServePlanName;
 
 const plans: Record<PlanName, { price: number; minutes: number; agents: number; description: string }> = {
-  Launch: { price: selfServePricingPlans[0].priceMonthly, minutes: selfServePricingPlans[0].minutes, agents: 1, description: selfServePricingPlans[0].description },
+  Starter: { price: selfServePricingPlans[0].priceMonthly, minutes: selfServePricingPlans[0].minutes, agents: 1, description: selfServePricingPlans[0].description },
   Growth: { price: selfServePricingPlans[1].priceMonthly, minutes: selfServePricingPlans[1].minutes, agents: 3, description: selfServePricingPlans[1].description },
   Scale: { price: selfServePricingPlans[2].priceMonthly, minutes: selfServePricingPlans[2].minutes, agents: 10, description: selfServePricingPlans[2].description },
 };

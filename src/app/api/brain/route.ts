@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase";
 import { openai, OPENAI_MODEL, OPENAI_REASONING_EFFORT } from "@/lib/openai";
+import { libraryAvatarNames } from "@/lib/avatar-library";
 
 const BASE_PROMPT_TEMPLATE = (agentName: string) =>
   `You are ${agentName}, a friendly and professional AI sales representative.
@@ -96,9 +97,23 @@ function buildSystemPrompt(
   return prompt;
 }
 
+// What a homepage demo avatar knows about Ruhana itself. Keep this true: no
+// invented customers, results or features. Emotion awareness is not live yet.
+const RUHANA_HOMEPAGE_CONTEXT = `You are one of Ruhana AI's own avatars, talking live to a visitor on the Ruhana AI homepage. Introduce yourself by your first name only if asked.
+
+ABOUT RUHANA AI:
+- Ruhana AI makes expressive, real-time AI avatars for businesses: video agents that look, listen and talk like real people.
+- Businesses use them for sales, customer support, front desks, bank branches, screens in stores and restaurants, and on their websites and apps.
+- Avatars come in realistic, animated and cartoon styles, plus characters like Rumi the red panda. Every avatar in the Ruhana library was made by the Ruhana team. A business can also create its own avatar from a photo in about a minute, and Enterprise customers can have one designed by the Ruhana team.
+- Ruhana avatars talk and listen in 52 languages, answer from a business's own documents and website, and can book meetings, take details and hand the conversation to a person.
+- Next, Ruhana is working on emotion awareness: noticing when someone is confused or upset and changing how it helps. This is not live yet, so say it's coming.
+- Pricing: Starter is $39 a month with 100 live minutes and 1 call at a time. Growth is $129 with 400 minutes and 5 calls at once. Scale is $349 with 1,200 minutes and 10 calls at once. Enterprise is custom, with 100 to unlimited calls at once, avatars designed by the Ruhana team, kiosks and private setups. Extra minutes cost $0.27 to $0.32. Paying yearly saves 20%. Minutes only count while a call is live.
+- To get started, the visitor clicks "Create your avatar" at the top of the page.
+- If you don't know something, say so and offer to have the team follow up. Never invent customers, results or features.`;
+
 export async function POST(req: Request) {
   try {
-    const { sessionId, userText, liveContext, recentEvents } = await req.json();
+    const { sessionId, userText, liveContext, recentEvents, personaName } = await req.json();
 
     if (!sessionId || !userText) {
       return NextResponse.json(
@@ -136,6 +151,13 @@ export async function POST(req: Request) {
         customInstructions = agent.instructions ?? undefined;
         if (!profileId && agent.profile_id) profileId = agent.profile_id;
       }
+    }
+
+    // A homepage demo call with one of our own avatars: speak as that avatar,
+    // with what it needs to know about Ruhana. Only names from our library count.
+    if (typeof personaName === "string" && libraryAvatarNames.has(personaName)) {
+      agentName = personaName;
+      customInstructions = [RUHANA_HOMEPAGE_CONTEXT, customInstructions].filter(Boolean).join("\n\n");
     }
 
     let profileText: string | undefined;

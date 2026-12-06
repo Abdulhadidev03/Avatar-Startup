@@ -20,7 +20,7 @@
   box-sizing: border-box;
 }
 
-.legal-page a {
+:where(.legal-page) a {
   color: inherit;
   text-decoration: none;
 }
@@ -579,3 +579,14 @@
     break-inside: avoid;
   }
 }
+
+/* December 2026 refresh: shared site nav and footer, clean white page. */
+.legal-page { background: #fff; }
+.legal-switch { display: flex; gap: 8px; width: min(1200px, calc(100% - 48px)); margin: 28px auto 0; }
+.legal-switch a { height: 40px; display: inline-flex; align-items: center; padding: 0 18px; border-radius: 999px; border: 1px solid #e8e8e6; color: #4a504d !important; font-size: 14px; }
+.legal-switch a[aria-current="page"] { background: #0c0e0d; border-color: #0c0e0d; color: #fff !important; }
+/* Same type as the rest of the site: Geist only, no serif or mono accents. */
+.legal-page :is(h1, h2, h3, p, span, a, time, li) { font-family: var(--font-geist-sans), system-ui, sans-serif; }
+.legal-intro h1, .legal-content h2 { font-weight: 600; letter-spacing: -0.04em; }
+.legal-intro h1 { font-size: clamp(40px, 5vw, 64px); }
+.legal-eyebrow, .legal-index > p, .legal-index a span, .legal-updated span { letter-spacing: 0; text-transform: none; }

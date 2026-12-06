@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase";
 import { getLiveAgent, resolveLandingAvatar } from "@/lib/landing-demo";
+import { libraryAvatar } from "@/lib/avatar-library";
 
 const requests = new Map<string, { count: number; resetAt: number }>();
 const WINDOW_MS = 10 * 60 * 1000;
@@ -18,6 +19,34 @@ function allowed(ip: string) {
   return true;
 }
 
+function mintSessionToken(apiKey: string, persona: { name: string; avatarId: string; voiceId: string }) {
+  return fetch("https://api.anam.ai/v1/auth/session-token", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      personaConfig: {
+        name: persona.name,
+        avatarId: persona.avatarId,
+        avatarModel: "cara-4",
+        voiceId: persona.voiceId,
+        llmId: "CUSTOMER_CLIENT_V1",
+      },
+      sessionOptions: {
+        videoWidth: 1152,
+        videoHeight: 768,
+        videoQuality: "high",
+      },
+    }),
+  });
+}
+
+/**
+ * Starts a homepage demo call. The body may name one of Ruhana's own avatars
+ * ({ avatar: "grace" }); anything else, or no body, uses the landing agent's face.
+ */
 export async function POST(request: NextRequest) {
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
   if (!allowed(ip)) {
@@ -32,22 +61,31 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "The live preview is not configured yet." }, { status: 503 });
   }
 
+  const body = (await request.json().catch(() => null)) as { avatar?: unknown } | null;
+  const picked = libraryAvatar(typeof body?.avatar === "string" ? body.avatar : null);
+
   try {
     const agent = await getLiveAgent();
 
-    // Shared with /api/landing-media so the preview still and the live stream
-    // resolve to the same avatar.
-    const avatar = await resolveLandingAvatar(apiKey, agent?.anam_avatar_id);
-    const avatarId = avatar?.id ?? process.env.ANAM_AVATAR_ID;
-    if (!avatarId) throw new Error("No avatar is configured");
+    // The landing agent's own face: shared with /api/landing-media so the
+    // preview still and the live stream resolve to the same avatar.
+    const fallbackAvatar = await resolveLandingAvatar(apiKey, agent?.anam_avatar_id);
+    const fallback = {
+      name: agent?.name ?? fallbackAvatar?.displayName ?? "Ruhana guide",
+      avatarId: fallbackAvatar?.id ?? process.env.ANAM_AVATAR_ID ?? "",
+      voiceId: agent?.anam_voice_id ?? process.env.ANAM_VOICE_ID ?? "",
+    };
 
-    const voiceId = agent?.anam_voice_id ?? process.env.ANAM_VOICE_ID;
-    if (!voiceId) throw new Error("No voice is configured");
+    let persona = picked
+      ? { name: picked.name, avatarId: picked.anamAvatarId, voiceId: picked.voiceId }
+      : fallback;
+    if (!persona.avatarId) throw new Error("No avatar is configured");
+    if (!persona.voiceId) throw new Error("No voice is configured");
 
     const { data: session, error: sessionError } = await supabaseAdmin
       .from("sessions")
       .insert({
-        page_url: "/#live-demo",
+        page_url: picked ? `/#call-${picked.slug}` : "/#live-demo",
         ...(agent?.id ? { agent_id: agent.id } : {}),
         ...(agent?.profile_id ? { profile_id: agent.profile_id } : {}),
       })
@@ -56,27 +94,14 @@ export async function POST(request: NextRequest) {
 
     if (sessionError || !session) throw new Error(sessionError?.message ?? "Could not create the preview");
 
-    const anamResponse = await fetch("https://api.anam.ai/v1/auth/session-token", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        personaConfig: {
-          name: agent?.name ?? "Ruhana guide",
-          avatarId,
-          avatarModel: "cara-4",
-          voiceId,
-          llmId: "CUSTOMER_CLIENT_V1",
-        },
-        sessionOptions: {
-          videoWidth: 768,
-          videoHeight: 1152,
-          videoQuality: "high",
-        },
-      }),
-    });
+    let anamResponse = await mintSessionToken(apiKey, persona);
+
+    // A picked avatar only exists on the Anam account that created it. If this
+    // deployment runs on another key, fall back to the landing agent's face.
+    if (!anamResponse.ok && picked && fallback.avatarId && fallback.voiceId) {
+      persona = fallback;
+      anamResponse = await mintSessionToken(apiKey, persona);
+    }
 
     if (!anamResponse.ok) throw new Error("The live avatar could not connect");
     const { sessionToken } = await anamResponse.json();
@@ -84,8 +109,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       sessionToken,
       sessionId: session.id,
-      agentName: agent?.name ?? avatar?.displayName ?? "Ruhana guide",
-      avatarId,
+      agentName: persona.name,
+      avatarId: persona.avatarId,
+      avatar: persona === fallback ? null : picked?.slug ?? null,
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "The live preview could not start";

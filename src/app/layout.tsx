@@ -14,15 +14,15 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Ruhana AI · Context-aware video agents",
+    default: "Ruhana AI · Expressive AI avatars for businesses",
     template: "%s · Ruhana AI",
   },
   description:
-    "Build a high-IQ video agent that understands each visitor's page, intent, and next best action—then deploy it to your website in minutes.",
+    "Create expressive AI avatars for your business. Real-time video agents that look, listen and talk like real people, on screens, kiosks, apps and websites.",
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"),
   openGraph: {
-    title: "Ruhana AI · Context-aware video agents",
-    description: "A sales or support avatar that sees the page, understands intent, and acts.",
+    title: "Ruhana AI · Expressive AI avatars for businesses",
+    description: "Real-time video agents that look, listen and talk like real people. Talk to one now.",
     type: "website",
   },
   icons: {

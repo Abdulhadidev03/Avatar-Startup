@@ -1,628 +1,274 @@
 "use client";
 
-import {
-  FormEvent,
-  RefObject,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+/* eslint-disable @next/next/no-img-element */
+
+import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { AnamClient } from "@anam-ai/js-sdk";
-import { RuhanaLogo } from "@/components/ruhana-logo";
-import { avatarById } from "./dashboard/mock-data";
+import { SiteFooter, SiteNav } from "@/components/site-chrome";
+import { avatarLibrary, libraryAvatar, type LibraryAvatar } from "@/lib/avatar-library";
+import { pricingPlans } from "@/lib/pricing";
 
 type LandingPageProps = {
   authenticated: boolean;
+  /** Avatar slug from ?call=, so links can open that avatar's call. */
+  initialCall?: string | null;
 };
 
-type DemoStatus = "idle" | "connecting" | "live" | "error" | "ended";
-type DemoMessage = { role: "user" | "assistant"; text: string };
-type DemoMedia = {
-  id?: string | null;
-  name?: string | null;
-  imageUrl?: string | null;
-  videoUrl?: string | null;
-};
-const landingFallbackAvatar = avatarById("sarah");
+const HERO_LINES = ["for your business", "for sales", "for customer support", "for your front desk", "for your brand"];
 
-type IconName =
-  | "arrow"
-  | "check"
-  | "chevron"
-  | "close"
-  | "code"
-  | "end"
-  | "eye"
-  | "mail"
-  | "mic"
-  | "mute"
-  | "send"
-  | "spark"
-  | "volume";
+/* ------------------------------------------------------------------ icons */
+
+type IconName = "phone" | "mic" | "micOff" | "end" | "send" | "arrow" | "close" | "eye" | "book" | "globe" | "check" | "people" | "heart" | "bolt";
 
 function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
-  const paths: Record<IconName, React.ReactNode> = {
-    arrow: (
-      <>
-        <path d="M5 12h14" />
-        <path d="m14 7 5 5-5 5" />
-      </>
-    ),
-    check: <path d="m5 12 4 4L19 6" />,
-    chevron: <path d="m9 18 6-6-6-6" />,
-    close: (
-      <>
-        <path d="m6 6 12 12" />
-        <path d="m18 6-12 12" />
-      </>
-    ),
-    code: (
-      <>
-        <path d="m8 9-4 3 4 3" />
-        <path d="m16 9 4 3-4 3" />
-        <path d="m14 5-4 14" />
-      </>
-    ),
-    end: (
-      <path d="M6.3 15.8a8.5 8.5 0 0 1 11.4 0l1.2-2.2a1.5 1.5 0 0 0-.45-1.95 10.75 10.75 0 0 0-12.9 0 1.5 1.5 0 0 0-.45 1.95l1.2 2.2Z" />
-    ),
-    eye: (
-      <>
-        <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6S2.5 12 2.5 12Z" />
-        <circle cx="12" cy="12" r="2.5" />
-      </>
-    ),
-    mail: (
-      <>
-        <rect x="3" y="5" width="18" height="14" rx="2" />
-        <path d="m4 7 8 6 8-6" />
-      </>
-    ),
-    mic: (
-      <>
-        <rect x="9" y="3" width="6" height="11" rx="3" />
-        <path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6" />
-      </>
-    ),
-    mute: (
-      <>
-        <path d="M11 5 6 9H3v6h3l5 4V5Z" />
-        <path d="m16 9 5 6M21 9l-5 6" />
-      </>
-    ),
-    send: (
-      <>
-        <path d="m22 2-7 20-4-9-9-4Z" />
-        <path d="M22 2 11 13" />
-      </>
-    ),
-    spark: (
-      <>
-        <path d="m12 2 1.2 4.1a6.5 6.5 0 0 0 4.5 4.5L22 12l-4.3 1.4a6.5 6.5 0 0 0-4.5 4.5L12 22l-1.2-4.1a6.5 6.5 0 0 0-4.5-4.5L2 12l4.3-1.4a6.5 6.5 0 0 0 4.5-4.5Z" />
-      </>
-    ),
-    volume: (
-      <>
-        <path d="M11 5 6 9H3v6h3l5 4V5Z" />
-        <path d="M15.5 9a4 4 0 0 1 0 6M18.5 6a8 8 0 0 1 0 12" />
-      </>
-    ),
-  };
-
-  return (
-    <svg
-      aria-hidden="true"
-      fill="none"
-      height={size}
-      viewBox="0 0 24 24"
-      width={size}
-      stroke="currentColor"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      strokeWidth="1.7"
-    >
-      {paths[name]}
-    </svg>
-  );
+  const common = { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.9, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
+  switch (name) {
+    case "phone":
+      return <svg {...common}><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2Z"/></svg>;
+    case "mic":
+      return <svg {...common}><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>;
+    case "micOff":
+      return <svg {...common}><path d="m3 3 18 18M9 9v2a3 3 0 0 0 5.1 2.1M15 9.3V6a3 3 0 0 0-5.7-1.3M5 11a7 7 0 0 0 11.2 5.6M19 11a7 7 0 0 1-.6 2.8M12 18v3"/></svg>;
+    case "end":
+      return <svg {...common}><path d="M3.6 13.4a13 13 0 0 1 16.8 0l-1.6 2.6a1.6 1.6 0 0 1-2 .6l-2.2-1a1.6 1.6 0 0 1-.9-1.4v-1.4a10.7 10.7 0 0 0-3.4 0v1.4a1.6 1.6 0 0 1-.9 1.4l-2.2 1a1.6 1.6 0 0 1-2-.6Z"/></svg>;
+    case "send":
+      return <svg {...common}><path d="M5 12h14M13 6l6 6-6 6"/></svg>;
+    case "arrow":
+      return <svg {...common}><path d="M5 12h14M13 6l6 6-6 6"/></svg>;
+    case "close":
+      return <svg {...common}><path d="M6 6l12 12M18 6 6 18"/></svg>;
+    case "eye":
+      return <svg {...common}><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>;
+    case "book":
+      return <svg {...common}><path d="M4 19.5V5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2Z"/><path d="M8 7h8M8 11h6"/></svg>;
+    case "globe":
+      return <svg {...common}><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z"/></svg>;
+    case "check":
+      return <svg {...common}><path d="m5 12 4.5 4.5L19 7"/></svg>;
+    case "people":
+      return <svg {...common}><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.6c1.6.8 2.6 2.6 3 5.4"/></svg>;
+    case "heart":
+      return <svg {...common}><path d="M12 20.5s-8-4.6-8-10.6A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.9c0 6-8 10.6-8 10.6Z"/></svg>;
+    case "bolt":
+      return <svg {...common}><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg>;
+  }
 }
 
-function AtlasAvatar({
-  index,
-  className = "",
-}: {
-  index: number;
-  className?: string;
-}) {
-  const column = index % 4;
-  const row = Math.floor(index / 4);
-  return (
-    <span
-      aria-hidden="true"
-      className={`lp-atlas-avatar ${className}`.trim()}
-      style={{
-        backgroundPosition: `${column * 33.333}% ${row * 100}%`,
-      }}
-    />
-  );
+/* ------------------------------------------------------------------ hooks */
+
+function useReducedMotion() {
+  const [reduced, setReduced] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReduced(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+  return reduced;
 }
 
+/** Adds .is-in to [data-reveal] elements as they scroll into view. */
 function useReveal() {
   useEffect(() => {
-    const nodes = Array.from(
-      document.querySelectorAll<HTMLElement>("[data-reveal]"),
-    );
+    const elements = Array.from(document.querySelectorAll<HTMLElement>("[data-reveal]"));
     if (!("IntersectionObserver" in window)) {
-      nodes.forEach((node) => (node.dataset.visible = "true"));
+      elements.forEach((element) => element.classList.add("is-in"));
       return;
     }
-
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
-            (entry.target as HTMLElement).dataset.visible = "true";
+            entry.target.classList.add("is-in");
             observer.unobserve(entry.target);
           }
         });
       },
-      { threshold: 0.12, rootMargin: "0px 0px -8%" },
+      { rootMargin: "0px 0px -12% 0px", threshold: 0.12 },
     );
-
-    nodes.forEach((node) => observer.observe(node));
+    elements.forEach((element) => observer.observe(element));
     return () => observer.disconnect();
   }, []);
 }
 
-function useDockedRect(
-  anchorRef: RefObject<HTMLDivElement | null>,
-  expanded: boolean,
-) {
-  const [geometry, setGeometry] = useState({
-    left: 0,
-    top: 0,
-    width: 0,
-    height: 0,
-    progress: 0,
-    shapeProgress: 0,
-    ready: false,
-  });
-
+function useRotatingText(lines: readonly string[], interval: number, paused: boolean) {
+  const [index, setIndex] = useState(0);
   useEffect(() => {
-    let frame = 0;
-    const update = () => {
-      const anchor = anchorRef.current;
-      if (!anchor) return;
-
-      const rect = anchor.getBoundingClientRect();
-      const viewportWidth = window.innerWidth;
-      const viewportHeight = window.innerHeight;
-      const documentTop = rect.top + window.scrollY;
-      const start = Math.max(0, documentTop - 116);
-      const distance = viewportWidth < 760 ? 300 : 540;
-      const raw = Math.min(1, Math.max(0, (window.scrollY - start) / distance));
-      const progress = raw * raw * (3 - 2 * raw);
-      const shapeRaw = Math.min(1, raw * 1.7);
-      const shapeProgress = shapeRaw * shapeRaw * (3 - 2 * shapeRaw);
-
-      const compactWidth =
-        viewportWidth < 760 ? Math.min(viewportWidth - 24, 390) : 352;
-      const compactHeight = viewportWidth < 760 ? 108 : 122;
-      const panelWidth = Math.min(viewportWidth - 24, 410);
-      const panelHeight = Math.min(viewportHeight - 24, 610);
-      const targetWidth =
-        expanded && progress > 0.7 ? panelWidth : compactWidth;
-      const targetHeight =
-        expanded && progress > 0.7 ? panelHeight : compactHeight;
-      const gutter = viewportWidth < 760 ? 12 : 22;
-      const targetLeft = viewportWidth - targetWidth - gutter;
-      const targetTop = viewportHeight - targetHeight - gutter;
-
-      setGeometry({
-        left: rect.left + (targetLeft - rect.left) * progress,
-        top: rect.top + (targetTop - rect.top) * progress,
-        width: rect.width + (targetWidth - rect.width) * shapeProgress,
-        height: rect.height + (targetHeight - rect.height) * shapeProgress,
-        progress,
-        shapeProgress,
-        ready: true,
-      });
-    };
-
-    const requestUpdate = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(update);
-    };
-
-    update();
-    window.addEventListener("scroll", requestUpdate, { passive: true });
-    window.addEventListener("resize", requestUpdate);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", requestUpdate);
-      window.removeEventListener("resize", requestUpdate);
-    };
-  }, [anchorRef, expanded]);
-
-  return geometry;
+    if (paused) return;
+    const timer = window.setInterval(() => setIndex((current) => (current + 1) % lines.length), interval);
+    return () => window.clearInterval(timer);
+  }, [interval, lines.length, paused]);
+  return { text: lines[index], index };
 }
 
-type LiveContext = {
-  url?: string;
-  path?: string;
-  scrollDepth?: number;
-  visibleSection?: string;
-  lastClick?: string;
-};
+/* --------------------------------------------------------------- bubbles */
 
-type JourneyEvent = {
-  type: string;
-  path?: string;
-  title?: string;
-  tag?: string;
-  text?: string | null;
-  href?: string | null;
-  seconds?: number;
-  depth?: number;
-  ts?: number;
-};
+type BubbleSpot = { slug: string; size: number; left: string; top: string; delay: number };
 
-const JOURNEY_KEY = "ruhana_journey_v1";
-const JOURNEY_LIMIT = 20;
+// Bubble centres, as a share of the stage's width and height.
+const HERO_BUBBLES: BubbleSpot[] = [
+  { slug: "adam", size: 132, left: "9.5%", top: "19%", delay: 0 },
+  { slug: "sarah-animated", size: 92, left: "20.5%", top: "48%", delay: 1 },
+  { slug: "grace", size: 120, left: "10.5%", top: "70%", delay: 2 },
+  { slug: "rumi", size: 86, left: "23%", top: "87%", delay: 3 },
+  { slug: "tomas", size: 128, left: "90.5%", top: "18%", delay: 4 },
+  { slug: "kenji", size: 90, left: "79.5%", top: "48%", delay: 5 },
+  { slug: "isabel", size: 122, left: "90%", top: "69%", delay: 6 },
+  { slug: "sarah-cartoon", size: 86, left: "77.5%", top: "87%", delay: 7 },
+];
 
-function readScrollDepth() {
-  try {
-    const scrollTop = window.scrollY || document.documentElement.scrollTop || 0;
-    const viewportHeight = window.innerHeight || 1;
-    const documentHeight = Math.max(
-      document.documentElement.scrollHeight,
-      document.body ? document.body.scrollHeight : 1,
-    );
-    return Math.min(
-      100,
-      Math.max(
-        0,
-        Math.round(((scrollTop + viewportHeight) / documentHeight) * 100),
-      ),
-    );
-  } catch {
-    return 0;
-  }
-}
+const FINAL_BUBBLES: BubbleSpot[] = [
+  { slug: "sarah", size: 152, left: "50%", top: "40%", delay: 0 },
+  { slug: "adam", size: 112, left: "27%", top: "30%", delay: 1 },
+  { slug: "grace", size: 112, left: "73%", top: "30%", delay: 2 },
+  { slug: "tomas", size: 88, left: "9%", top: "58%", delay: 3 },
+  { slug: "kenji", size: 82, left: "33%", top: "76%", delay: 4 },
+  { slug: "rumi", size: 74, left: "50%", top: "86%", delay: 5 },
+  { slug: "sarah-cartoon", size: 82, left: "67%", top: "76%", delay: 6 },
+  { slug: "isabel", size: 88, left: "91%", top: "58%", delay: 7 },
+];
 
-function readVisibleSection(): string | null {
-  try {
-    const candidates = Array.from(
-      document.querySelectorAll<HTMLElement>(
-        "h1,h2,h3,[data-section],section[aria-label]",
-      ),
-    );
-    const viewportHeight = window.innerHeight || 800;
-    const focusLine = viewportHeight * 0.35;
-
-    let onScreen: HTMLElement | null = null;
-    let onScreenDistance = Number.POSITIVE_INFINITY;
-    let lastPassed: HTMLElement | null = null;
-    let lastPassedTop = Number.NEGATIVE_INFINITY;
-
-    for (const candidate of candidates) {
-      const rect = candidate.getBoundingClientRect();
-      if (rect.width === 0 && rect.height === 0) continue;
-
-      // A heading actually on screen wins — it is what the visitor can read.
-      if (rect.top >= -40 && rect.top <= viewportHeight * 0.75) {
-        const distance = Math.abs(rect.top - focusLine);
-        if (distance < onScreenDistance) {
-          onScreenDistance = distance;
-          onScreen = candidate;
-        }
-      }
-
-      // Otherwise fall back to the last heading scrolled past: sections on this
-      // page are far taller than the viewport, so for most scroll positions no
-      // heading is on screen at all and the visitor is *inside* a section.
-      if (rect.top < focusLine && rect.top > lastPassedTop) {
-        lastPassedTop = rect.top;
-        lastPassed = candidate;
-      }
-    }
-
-    const chosen = onScreen ?? lastPassed;
-    if (!chosen) return null;
-    const label = (chosen.innerText || chosen.getAttribute("aria-label") || "")
-      .trim()
-      .replace(/\s+/g, " ")
-      .slice(0, 80);
-    return label || null;
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Mirrors the visitor tracking the embed script runs on customer sites, so the
- * landing demo reaches /api/brain with the same live context a real deployment
- * sends. Without this the agent cannot tell what the visitor is looking at.
- */
-function useVisitorContext() {
-  const recentEventsRef = useRef<JourneyEvent[]>([]);
-  const lastClickRef = useRef<string | null>(null);
-
-  // Computed on demand rather than on every scroll tick: reading the visible
-  // section walks the DOM, and it is only ever needed when the agent answers.
-  const getLiveContext = useCallback(
-    (): LiveContext => ({
-      url: window.location.href.slice(0, 2048),
-      path: window.location.pathname.slice(0, 512),
-      scrollDepth: readScrollDepth(),
-      visibleSection: readVisibleSection() ?? undefined,
-      lastClick: lastClickRef.current ?? undefined,
-    }),
-    [],
+function AvatarBubble({ spot, onCall, reduced }: { spot: BubbleSpot; onCall: (slug: string) => void; reduced: boolean }) {
+  const avatar = libraryAvatar(spot.slug);
+  if (!avatar) return null;
+  const label = avatar.style === "Realistic" || avatar.style === "Character" ? avatar.name : `${avatar.name} (${avatar.style.toLowerCase()})`;
+  return (
+    <button
+      className="rh-bubble"
+      onClick={() => onCall(avatar.slug)}
+      style={{ "--s": `${spot.size}px`, "--x": spot.left, "--y": spot.top, "--i": spot.delay } as React.CSSProperties}
+      type="button"
+      aria-label={`Start a live call with ${label}`}
+    >
+      <span className="rh-bubble-face">
+        {reduced ? (
+          <img alt="" src={avatar.image} />
+        ) : (
+          <video autoPlay loop muted playsInline poster={avatar.image} preload="auto" src={avatar.bubble} />
+        )}
+      </span>
+      <i className="rh-bubble-live" aria-hidden="true" />
+      <span className="rh-bubble-tip">Talk to {label}</span>
+    </button>
   );
-
-  useEffect(() => {
-    const scrollMarks: Record<number, boolean> = {};
-    const startedAt = Date.now();
-
-    const remember = (event: JourneyEvent) => {
-      recentEventsRef.current = [...recentEventsRef.current, event].slice(
-        -JOURNEY_LIMIT,
-      );
-      try {
-        window.sessionStorage.setItem(
-          JOURNEY_KEY,
-          JSON.stringify(recentEventsRef.current),
-        );
-      } catch {
-        // Blocked storage must never interrupt the page.
-      }
-    };
-
-    try {
-      const stored: unknown = JSON.parse(
-        window.sessionStorage.getItem(JOURNEY_KEY) ?? "[]",
-      );
-      if (Array.isArray(stored))
-        recentEventsRef.current = stored.slice(-JOURNEY_LIMIT);
-    } catch {
-      recentEventsRef.current = [];
-    }
-
-    remember({
-      type: "page_view",
-      path: window.location.pathname,
-      title: document.title,
-      ts: Date.now(),
-    });
-
-    const onScroll = () => {
-      const depth = readScrollDepth();
-      for (const milestone of [25, 50, 75, 100]) {
-        if (depth >= milestone && !scrollMarks[milestone]) {
-          scrollMarks[milestone] = true;
-          remember({
-            type: "scroll",
-            path: window.location.pathname,
-            depth: milestone,
-            ts: Date.now(),
-          });
-        }
-      }
-    };
-
-    const onClick = (event: MouseEvent) => {
-      try {
-        const target = event.target as HTMLElement | null;
-        const control = target?.closest?.(
-          "a,button,[role='button'],input[type='submit'],input[type='button']",
-        ) as HTMLElement | null;
-        // Skip the demo panel's own controls — those are not visitor intent.
-        if (!control || control.closest(".demo-shell")) return;
-
-        const tag = control.tagName.toLowerCase();
-        const raw = (
-          control.innerText ||
-          (control as HTMLInputElement).value ||
-          control.getAttribute("aria-label") ||
-          ""
-        )
-          .trim()
-          .replace(/\s+/g, " ");
-        const text = raw.slice(0, 50);
-
-        const href = control.getAttribute("href");
-        let safeHref: string | null = null;
-        if (href) {
-          try {
-            const hrefUrl = new URL(href, window.location.href);
-            safeHref =
-              hrefUrl.origin === window.location.origin
-                ? hrefUrl.pathname.slice(0, 512)
-                : hrefUrl.hostname.slice(0, 120);
-          } catch {
-            safeHref = null;
-          }
-        }
-
-        lastClickRef.current = `${text ? `"${text}" ` : ""}(${tag}${safeHref ? ` to ${safeHref}` : ""})`;
-        remember({
-          type: "click",
-          path: window.location.pathname,
-          tag,
-          text: text || null,
-          href: safeHref,
-          ts: Date.now(),
-        });
-      } catch {
-        // Tracking must never interrupt the page.
-      }
-    };
-
-    const onHide = () => {
-      remember({
-        type: "page_time",
-        path: window.location.pathname,
-        seconds: Math.round((Date.now() - startedAt) / 1000),
-        ts: Date.now(),
-      });
-    };
-
-    window.addEventListener("scroll", onScroll, { passive: true });
-    document.addEventListener("click", onClick, true);
-    window.addEventListener("pagehide", onHide);
-
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      document.removeEventListener("click", onClick, true);
-      window.removeEventListener("pagehide", onHide);
-    };
-  }, []);
-
-  return { getLiveContext, recentEventsRef };
 }
 
-function LiveDemo({ anchorRef }: { anchorRef: RefObject<HTMLDivElement | null> }) {
-  const [expanded, setExpanded] = useState(false);
-  const geometry = useDockedRect(anchorRef, expanded);
-  const [status, setStatus] = useState<DemoStatus>("idle");
-  const [media, setMedia] = useState<DemoMedia>({});
-  const [previewFailed, setPreviewFailed] = useState(false);
-  const [callGateDismissed, setCallGateDismissed] = useState(false);
-  const [messages, setMessages] = useState<DemoMessage[]>([
-    { role: "assistant", text: "Hi — want help choosing the right plan for your team?" },
-  ]);
+/* ----------------------------------------------------------- face cards */
+
+function HoverVideo({ avatar, className }: { avatar: LibraryAvatar; className?: string }) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const play = () => {
+    const video = videoRef.current;
+    if (!video) return;
+    video.currentTime = 0;
+    void video.play().catch(() => undefined);
+  };
+  const stop = () => videoRef.current?.pause();
+  return (
+    <div className={`rh-hover-media ${className ?? ""}`.trim()} onBlur={stop} onFocus={play} onMouseEnter={play} onMouseLeave={stop}>
+      <img alt={`${avatar.name}, ${avatar.role}`} src={avatar.image} />
+      <video loop muted playsInline preload="none" ref={videoRef} src={avatar.card} />
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------ live call */
+
+type CallStatus = "ready" | "connecting" | "live" | "ended" | "error";
+type CallMessage = { role: "user" | "assistant"; text: string };
+
+function CallDialog({ avatar, onClose }: { avatar: LibraryAvatar; onClose: () => void }) {
+  const [status, setStatus] = useState<CallStatus>("ready");
+  const [name, setName] = useState(avatar.name);
+  const [messages, setMessages] = useState<CallMessage[]>([]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
-  const [micMuted, setMicMuted] = useState(true);
-  const [speakerMuted, setSpeakerMuted] = useState(false);
+  const [micMuted, setMicMuted] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const anamRef = useRef<AnamClient | null>(null);
-  const sessionRef = useRef<{ token: string; id: string } | null>(null);
-  const sessionPromiseRef = useRef<Promise<{ token: string; id: string }> | null>(null);
-  const transcriptRef = useRef<HTMLDivElement>(null);
+  const sessionRef = useRef<{ token: string; id: string; name: string } | null>(null);
   const historyIndexRef = useRef(-1);
-  const voiceAttemptRef = useRef(0);
-  const { getLiveContext, recentEventsRef } = useVisitorContext();
+  const attemptRef = useRef(0);
+  const startButtonRef = useRef<HTMLButtonElement>(null);
 
-  const docked = geometry.shapeProgress > 0.72;
-  const displayMode = expanded && docked ? "expanded" : docked ? "docked" : "hero";
-  const demoImageUrl = media.imageUrl ?? landingFallbackAvatar.imageUrl;
-  const demoName = media.name ?? landingFallbackAvatar.name;
-  const showDockedCallGate = expanded && docked && !callGateDismissed && (
-    status === "idle" || status === "connecting" || status === "ended"
-  );
-
-  useEffect(() => {
-    fetch("/api/landing-media")
-      .then((response) => response.ok ? response.json() : {})
-      .then((data: DemoMedia) => {
-        setMedia(data);
-        setPreviewFailed(false);
-      })
-      .catch(() => undefined);
+  const addMessage = useCallback((role: CallMessage["role"], text: string) => {
+    setMessages((current) => [...current, { role, text }].slice(-6));
   }, []);
 
-  useEffect(() => {
-    transcriptRef.current?.scrollTo({ top: transcriptRef.current.scrollHeight, behavior: "smooth" });
-  }, [messages]);
-
-  useEffect(() => {
-    const video = document.getElementById("landing-avatar-video") as HTMLVideoElement | null;
-    if (video) video.muted = speakerMuted || status !== "live";
-  }, [speakerMuted, status]);
-
-  useEffect(() => () => {
-    if (anamRef.current) void anamRef.current.stopStreaming();
-  }, []);
-
-  const addMessage = useCallback((role: DemoMessage["role"], text: string) => {
-    setMessages((current) => [...current, { role, text }]);
-  }, []);
-
-  const getBackendSession = useCallback(async () => {
+  const getSession = useCallback(async () => {
     if (sessionRef.current) return sessionRef.current;
-    if (sessionPromiseRef.current) return sessionPromiseRef.current;
+    const response = await fetch("/api/demo-session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ avatar: avatar.slug }),
+    });
+    const body = await response.json();
+    if (!response.ok) throw new Error(body.error ?? "The call couldn't start. Please try again.");
+    const session = { token: String(body.sessionToken), id: String(body.sessionId), name: String(body.agentName ?? avatar.name) };
+    sessionRef.current = session;
+    setName(session.name);
+    return session;
+  }, [avatar.name, avatar.slug]);
 
-    sessionPromiseRef.current = fetch("/api/demo-session", { method: "POST" })
-      .then(async (response) => {
-        const body = await response.json();
-        if (!response.ok) throw new Error(body.error ?? "The live preview could not start.");
-        const session = { token: body.sessionToken as string, id: body.sessionId as string };
-        sessionRef.current = session;
-        return session;
-      })
-      .finally(() => {
-        sessionPromiseRef.current = null;
-      });
-
-    return sessionPromiseRef.current;
-  }, []);
-
-  const askBrain = useCallback(async (text: string, id: string) => {
+  const askBrain = useCallback(async (text: string, session: { id: string; name: string }) => {
     const response = await fetch("/api/brain", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        sessionId: id,
+        sessionId: session.id,
         userText: text,
-        liveContext: getLiveContext(),
-        recentEvents: recentEventsRef.current.slice(-15),
+        personaName: session.name,
+        liveContext: { path: "/", visibleSection: "Live call on the Ruhana homepage" },
       }),
     });
     const body = await response.json();
-    if (!response.ok) throw new Error(body.error ?? "Ruhana could not answer just now.");
+    if (!response.ok) throw new Error(body.error ?? "That answer didn't come through. Please try again.");
     return String(body.replyText ?? "").trim();
-  }, [getLiveContext, recentEventsRef]);
+  }, []);
 
-  const connectVoice = useCallback(async () => {
-    if (anamRef.current?.isStreaming()) return anamRef.current;
-    const attempt = voiceAttemptRef.current + 1;
-    voiceAttemptRef.current = attempt;
+  const endCall = useCallback(async () => {
+    attemptRef.current += 1;
+    const client = anamRef.current;
+    anamRef.current = null;
+    if (client) await client.stopStreaming().catch(() => undefined);
+    setStatus((current) => (current === "ready" ? current : "ended"));
+  }, []);
+
+  const startCall = useCallback(async () => {
+    const attempt = attemptRef.current + 1;
+    attemptRef.current = attempt;
     setStatus("connecting");
     setError(null);
-    setExpanded(true);
-
     try {
-      const session = await getBackendSession();
-      if (voiceAttemptRef.current !== attempt) {
-        sessionRef.current = null;
-        return null;
-      }
+      const session = await getSession();
+      if (attemptRef.current !== attempt) return;
       const { AnamEvent, createClient } = await import("@anam-ai/js-sdk");
-      const anam = createClient(session.token);
-      anamRef.current = anam;
+      const client = createClient(session.token);
+      anamRef.current = client;
       historyIndexRef.current = -1;
 
-      anam.addListener(AnamEvent.SESSION_READY, () => {
-        if (voiceAttemptRef.current !== attempt) {
-          void anam.stopStreaming();
+      client.addListener(AnamEvent.SESSION_READY, () => {
+        if (attemptRef.current !== attempt) {
+          void client.stopStreaming();
           return;
         }
         setStatus("live");
-        setCallGateDismissed(true);
         setMicMuted(false);
-        setSpeakerMuted(false);
-        const greeting = "Hi — I can see you’re exploring Ruhana. What would you like to know?";
+        const greeting = `Hi, I'm ${session.name}. What would you like to know?`;
         addMessage("assistant", greeting);
-        void anam.talk(greeting);
+        void client.talk(greeting);
       });
-
-      anam.addListener(AnamEvent.MIC_PERMISSION_DENIED, () => {
+      client.addListener(AnamEvent.MIC_PERMISSION_DENIED, () => {
         setMicMuted(true);
-        setCallGateDismissed(true);
-        setStatus("error");
-        setError("Microphone access is off. You can still type below.");
+        setError("Your microphone is off. You can still type below.");
       });
-
-      anam.addListener(AnamEvent.CONNECTION_CLOSED, () => {
+      client.addListener(AnamEvent.CONNECTION_CLOSED, () => {
         anamRef.current = null;
-        setMicMuted(true);
-        setStatus("ended");
+        setStatus((current) => (current === "error" ? current : "ended"));
       });
-
-      anam.addListener(AnamEvent.MESSAGE_HISTORY_UPDATED, async (history) => {
+      client.addListener(AnamEvent.MESSAGE_HISTORY_UPDATED, async (history) => {
         const index = history.length - 1;
         if (index <= historyIndexRef.current) return;
         const latest = history[index];
@@ -631,935 +277,500 @@ function LiveDemo({ anchorRef }: { anchorRef: RefObject<HTMLDivElement | null> }
         if (!text) return;
         historyIndexRef.current = index;
         addMessage("user", text);
-
         try {
-          const reply = await askBrain(text, session.id);
+          const reply = await askBrain(text, session);
           if (!reply) return;
           addMessage("assistant", reply);
-          await anam.talk(reply);
+          await client.talk(reply);
         } catch {
-          setError("I lost that answer. Please try once more.");
+          setError("I missed that one. Could you say it again?");
         }
       });
 
-      await anam.streamToVideoElement("landing-avatar-video");
-      if (voiceAttemptRef.current !== attempt) {
-        await anam.stopStreaming();
-        return null;
-      }
-      return anam;
+      await client.streamToVideoElement("rh-call-video");
+      if (attemptRef.current !== attempt) await client.stopStreaming();
     } catch (cause) {
-      if (voiceAttemptRef.current !== attempt) return null;
+      if (attemptRef.current !== attempt) return;
       setStatus("error");
-      setMicMuted(true);
-      setError(cause instanceof Error ? cause.message : "The live preview could not start.");
-      return null;
+      setError(cause instanceof Error ? cause.message : "The call couldn't start. Please try again.");
     }
-  }, [addMessage, askBrain, getBackendSession]);
+  }, [addMessage, askBrain, getSession]);
 
-  const handleMic = useCallback(async () => {
-    const current = anamRef.current;
-    if (!current?.isStreaming()) {
-      await connectVoice();
-      return;
-    }
-    if (current.getInputAudioState().isMuted) {
-      current.unmuteInputAudio();
+  const toggleMic = useCallback(() => {
+    const client = anamRef.current;
+    if (!client?.isStreaming()) return;
+    if (client.getInputAudioState().isMuted) {
+      client.unmuteInputAudio();
       setMicMuted(false);
     } else {
-      current.muteInputAudio();
+      client.muteInputAudio();
       setMicMuted(true);
     }
-  }, [connectVoice]);
+  }, []);
 
-  const sendMessage = useCallback(async (event?: FormEvent) => {
-    event?.preventDefault();
+  const sendText = useCallback(async (event: FormEvent) => {
+    event.preventDefault();
     const text = input.trim();
     if (!text || sending) return;
     setInput("");
     setSending(true);
     setError(null);
-    setExpanded(true);
-    setCallGateDismissed(true);
     addMessage("user", text);
-
     try {
-      const session = await getBackendSession();
-      const reply = await askBrain(text, session.id);
+      const session = await getSession();
+      const reply = await askBrain(text, session);
       if (reply) {
         addMessage("assistant", reply);
         if (anamRef.current?.isStreaming()) await anamRef.current.talk(reply);
       }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Ruhana could not answer just now.");
+      setError(cause instanceof Error ? cause.message : "That answer didn't come through. Please try again.");
     } finally {
       setSending(false);
     }
-  }, [addMessage, askBrain, getBackendSession, input, sending]);
+  }, [addMessage, askBrain, getSession, input, sending]);
 
-  const endSession = useCallback(async () => {
-    voiceAttemptRef.current += 1;
-    if (anamRef.current) await anamRef.current.stopStreaming();
-    anamRef.current = null;
-    sessionRef.current = null;
-    setStatus("ended");
-    setMicMuted(true);
-    setCallGateDismissed(false);
-    setExpanded(true);
+  const close = useCallback(() => {
+    void endCall();
+    onClose();
+  }, [endCall, onClose]);
+
+  useEffect(() => {
+    startButtonRef.current?.focus();
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") close(); };
+    window.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = "";
+    };
+  }, [close]);
+
+  useEffect(() => () => {
+    attemptRef.current += 1;
+    if (anamRef.current) void anamRef.current.stopStreaming();
   }, []);
 
-  if (!geometry.ready) return null;
+  const live = status === "live";
 
   return (
-    <aside
-      aria-label="Try Ruhana live"
-      className="demo-shell"
-      data-mode={displayMode}
-      data-status={status}
-      style={{
-        "--dock-progress": geometry.shapeProgress,
-        height: geometry.height,
-        left: geometry.left,
-        top: geometry.top,
-        width: geometry.width,
-      } as React.CSSProperties}
-    >
-      <div className="demo-hero-view">
-        <div className="demo-video-panel">
-          {media.videoUrl && !previewFailed ? (
-            <video
-              autoPlay
-              className="demo-avatar-video"
-              id="landing-avatar-video"
-              loop={status !== "live"}
-              muted={speakerMuted || status !== "live"}
-              onError={() => setPreviewFailed(true)}
-              playsInline
-              poster={demoImageUrl}
-              src={status === "live" ? undefined : media.videoUrl}
-            />
-          ) : (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img alt="" className="demo-avatar-fallback" src={demoImageUrl}/>
-          )}
-          {(!media.videoUrl || previewFailed) && <video aria-hidden="true" className="demo-stream-target" id="landing-avatar-video" autoPlay playsInline />}
-          <div className="demo-video-wash" />
-          <div className="demo-live-label"><span /> {status === "live" ? "Live" : "Preview"}</div>
-          <div className="demo-avatar-caption">
-            <strong>{demoName}</strong>
-            <span>Ruhana product guide</span>
+    <div className="rh-call-backdrop" onClick={close} role="presentation">
+      <div aria-label={`Live call with ${name}`} aria-modal="true" className="rh-call" data-status={status} onClick={(event) => event.stopPropagation()} role="dialog">
+        <div className="rh-call-stage">
+          <video aria-hidden={!live} autoPlay className="rh-call-stream" id="rh-call-video" playsInline />
+          {!live && <video autoPlay className="rh-call-preview" loop muted playsInline poster={avatar.image} src={avatar.card} />}
+          <div className="rh-call-top">
+            <span className="rh-call-state"><i />{live ? "Live" : status === "connecting" ? "Connecting" : "Ready"}</span>
+            <button aria-label="Close" className="rh-call-close" onClick={close} type="button"><Icon name="close" /></button>
           </div>
-          <button className="demo-sound" onClick={() => setSpeakerMuted((value) => !value)}
-            type="button" aria-label={speakerMuted ? "Turn sound on" : "Mute sound"}>
-            <Icon name={speakerMuted ? "mute" : "volume"} />
-          </button>
-        </div>
-
-        <div className="demo-conversation-panel">
-          <div className="demo-panel-head">
-            <div>
-              <span className="demo-kicker">Live conversation</span>
-              <strong>Help, without the hunt.</strong>
-            </div>
-            <div className="demo-panel-actions">
-              <span className="demo-presence"><i /> Available now</span>
-              {status === "live" && <button className="demo-end-call" onClick={endSession} type="button"><Icon name="end" size={15}/> End call</button>}
-            </div>
-          </div>
-
-          <div className="demo-transcript" ref={transcriptRef} aria-live="polite">
-            {messages.slice(-4).map((message, index) => (
-              <div className="demo-message" data-role={message.role} key={`${message.role}-${index}-${message.text.slice(0, 12)}`}>
-                {message.text}
-              </div>
-            ))}
-            {sending && <div className="demo-thinking"><i/><i/><i/><span className="sr-only">Ruhana is thinking</span></div>}
-          </div>
-
-          <div className="demo-context-card">
-            <div className="demo-context-title"><Icon name="eye" size={15}/><span>Page context</span><b>Live</b></div>
-            <div className="demo-context-row"><span>Viewing</span><strong>Growth plan</strong></div>
-            <div className="demo-context-row"><span>Intent</span><strong>Comparing options</strong></div>
-          </div>
-
-          {error && <p className="demo-error" role="status">{error}</p>}
-          <form className="demo-composer" onSubmit={sendMessage}>
-            <label className="sr-only" htmlFor="hero-demo-message">Ask Ruhana a question</label>
-            <input id="hero-demo-message" onChange={(event) => setInput(event.target.value)}
-              placeholder="Ask about pricing, setup, or your use case…" value={input} />
-            <button className="demo-icon-button" data-active={status === "live" && !micMuted}
-              onClick={handleMic} type="button" aria-label={status === "live" ? (micMuted ? "Unmute microphone" : "Mute microphone") : "Start voice conversation"}>
-              <Icon name="mic" />
-            </button>
-            <button className="demo-send" disabled={!input.trim() || sending} type="submit" aria-label="Send message">
-              <Icon name="send" size={17}/>
-            </button>
-          </form>
-          <p className="demo-permission-note">Voice starts only when you press the microphone.</p>
-        </div>
-      </div>
-
-      <div className="demo-compact-view">
-        <button className="demo-compact-main" onClick={() => { setCallGateDismissed(false); setExpanded(true); }} type="button" aria-label={"Open call options with " + demoName}>
-          <span className="demo-thumb">
-          {media.videoUrl && !previewFailed ? (
-            <video autoPlay loop muted onError={() => setPreviewFailed(true)} playsInline poster={demoImageUrl} src={media.videoUrl}/>
-          ) : (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img alt="" src={demoImageUrl}/>
-          )}
-            <i aria-hidden="true"/>
-          </span>
-          <span className="demo-compact-copy"><strong>Need a hand?</strong><small>{"Talk with " + demoName + " about this page"}</small></span>
-        </button>
-        <button className="demo-compact-mic" data-active={status === "live" && !micMuted} onClick={handleMic}
-          type="button" aria-label={status === "live" ? (micMuted ? "Unmute microphone" : "Mute microphone") : "Start call with " + demoName}>
-          <Icon name="mic" size={19}/>
-        </button>
-      </div>
-
-      {showDockedCallGate && (
-        <div className="demo-call-gate" data-connecting={status === "connecting"}>
-          <button className="demo-call-gate-close" onClick={() => setExpanded(false)} type="button" aria-label="Close call options"><Icon name="close" size={18}/></button>
-          <div className="demo-call-orbit">
-            {media.videoUrl && !previewFailed ? (
-              <video autoPlay loop muted onError={() => setPreviewFailed(true)} playsInline poster={demoImageUrl} src={media.videoUrl}/>
+          <div className="rh-call-who"><strong>{name}</strong><span>{avatar.role === avatar.style ? `${avatar.style} avatar` : avatar.role} · Ruhana AI</span></div>
+          <div className="rh-call-controls">
+            {live ? (
+              <>
+                <button aria-label={micMuted ? "Turn microphone on" : "Turn microphone off"} className="rh-round" data-off={micMuted} onClick={toggleMic} type="button"><Icon name={micMuted ? "micOff" : "mic"} /></button>
+                <button className="rh-end" onClick={() => void endCall()} type="button"><Icon name="end" /> End call</button>
+              </>
             ) : (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img alt="" src={demoImageUrl}/>
+              <button className="rh-start" disabled={status === "connecting"} onClick={() => void startCall()} ref={startButtonRef} type="button">
+                <Icon name="phone" /> {status === "connecting" ? "Connecting…" : status === "ended" ? "Call again" : `Start call with ${avatar.name}`}
+              </button>
             )}
-            <span aria-hidden="true"/>
           </div>
-          <div className="demo-call-gate-copy">
-            <span>Available now</span>
-            <strong>{status === "connecting" ? "Connecting your call…" : "Talk with " + demoName}</strong>
-            <p>Ask a question naturally. Ruhana already understands the page you are viewing.</p>
-          </div>
-          <button className="demo-start-call" onClick={status === "connecting" ? endSession : connectVoice} type="button">
-            <Icon name={status === "connecting" ? "end" : "mic"} size={18}/>{status === "connecting" ? "Cancel" : "Start call"}
-          </button>
-          <button className="demo-continue-text" disabled={status === "connecting"} onClick={() => setCallGateDismissed(true)} type="button">Continue by text</button>
-          <small className="demo-call-permission">Microphone access is requested only after you start.</small>
         </div>
-      )}
-
-      <div className="demo-mobile-head">
-        <div><span className="demo-presence"><i /> {status === "live" ? "Live" : "Ready"}</span><strong>{demoName} · Ruhana</strong></div>
-        <div className="demo-mobile-actions">
-          {(status === "live" || status === "connecting") && <button onClick={endSession} type="button"><Icon name="end" size={14}/> End call</button>}
-          <button onClick={() => setExpanded(false)} type="button" aria-label="Minimize assistant"><Icon name="close"/></button>
+        <div className="rh-call-side">
+          <div className="rh-call-transcript" aria-live="polite">
+            {messages.length === 0 ? (
+              <p className="rh-call-empty">Press start and say hello. Ask {avatar.name} anything about Ruhana, like what it costs or how it works.</p>
+            ) : messages.map((message, index) => (
+              <div className="rh-msg" data-role={message.role} key={`${index}-${message.text.slice(0, 10)}`}>{message.text}</div>
+            ))}
+            {sending && <div className="rh-msg rh-typing" data-role="assistant"><i /><i /><i /></div>}
+          </div>
+          {error && <p className="rh-call-error" role="status">{error}</p>}
+          <form className="rh-call-form" onSubmit={sendText}>
+            <label className="rh-sr" htmlFor="rh-call-input">Type a message</label>
+            <input id="rh-call-input" onChange={(event) => setInput(event.target.value)} placeholder="Or type a question" value={input} />
+            <button aria-label="Send" disabled={!input.trim() || sending} type="submit"><Icon name="send" size={17} /></button>
+          </form>
+          <p className="rh-call-note">Your microphone only turns on after you press start.</p>
         </div>
       </div>
-    </aside>
+    </div>
   );
 }
 
-const steps = [
-  {
-    number: "01",
-    title: "Choose a face",
-    body: "Select a Ruhana avatar or create one from a photo you own.",
-  },
-  {
-    number: "02",
-    title: "Give it context",
-    body: "Add your website, files, voice, tone, and the outcomes that matter.",
-  },
-  {
-    number: "03",
-    title: "Shape the conversation",
-    body: "Set goals, guardrails, handoffs, and actions in plain language.",
-  },
-  {
-    number: "04",
-    title: "Copy one line",
-    body: "Preview it, publish it, and follow every useful result from the dashboard.",
-  },
-];
+/* ----------------------------------------------------------- use cases */
 
-const builderAvatars = [
-  { name: "Sarah", kind: "Real", imageUrl: avatarById("sarah").imageUrl },
+const USE_CASES = [
   {
-    name: "Sarah",
-    kind: "Animated",
-    imageUrl: "/avatars/sarah-animated-v1.webp",
+    tab: "Retail",
+    slug: "isabel",
+    where: "Isabel, on a store's website",
+    chat: [
+      ["q", "Will this chair fit under a 72 cm desk?"],
+      ["a", "Yes. Lower the arms to 68 cm and it fits. Want me to add that setup to your cart?"],
+      ["q", "Yes please."],
+      ["a", "Done. It's in your cart, and delivery is free this week."],
+    ],
+    does: ["Knows the product", "Adds to cart"],
   },
-  { name: "Rumi", kind: "Animal", imageUrl: "/avatars/rumi-red-panda-v1.webp" },
-];
+  {
+    tab: "Banking",
+    slug: "tomas",
+    where: "Tomas, at a branch kiosk",
+    chat: [
+      ["q", "I want to open an account for my son."],
+      ["a", "Happy to help. You'll need his ID and yours. I can book you in with an advisor today."],
+      ["q", "Is 3 pm free?"],
+      ["a", "It is. You're booked for 3 pm at the front desk."],
+    ],
+    does: ["Answers in any language", "Books the appointment"],
+  },
+  {
+    tab: "Restaurants",
+    slug: "adam",
+    where: "Adam, on an ordering screen",
+    chat: [
+      ["q", "Two burgers, one without onions."],
+      ["a", "Got it. Fries are half price with a drink today. Want to add them?"],
+      ["q", "Yes, two colas."],
+      ["a", "Perfect. That's $18.40. Tap your card when you're ready."],
+    ],
+    does: ["Takes the order", "Suggests the deal"],
+  },
+  {
+    tab: "Support",
+    slug: "grace",
+    where: "Grace, in a help center",
+    chat: [
+      ["q", "My order still hasn't arrived."],
+      ["a", "Sorry about that. It's at your local depot and will reach you tomorrow by 2 pm."],
+      ["q", "Can I change the address?"],
+      ["a", "Yes. I've passed it to the team, and they'll confirm by email within the hour."],
+    ],
+    does: ["Checks the order", "Hands over to your team"],
+  },
+] as const;
 
-const roles = [
-  {
-    name: avatarById("sarah").name,
-    role: avatarById("sarah").title,
-    imageUrl: avatarById("sarah").imageUrl,
-    line: "Turns comparison into clarity.",
-  },
-  {
-    name: avatarById("grace").name,
-    role: avatarById("grace").title,
-    imageUrl: avatarById("grace").imageUrl,
-    line: "Resolves the question in context.",
-  },
-  {
-    name: avatarById("tomas").name,
-    role: avatarById("tomas").title,
-    imageUrl: avatarById("tomas").imageUrl,
-    line: "Shows the next useful step.",
-  },
-];
+/* ---------------------------------------------------------------- page */
 
-export default function LandingPage({ authenticated }: LandingPageProps) {
-  const heroDemoRef = useRef<HTMLDivElement>(null);
-  const [navRaised, setNavRaised] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [activeStep, setActiveStep] = useState(0);
-  const activeBuilderAvatarIndex = activeStep < 3 ? activeStep : 0;
+export default function LandingPage({ authenticated, initialCall = null }: LandingPageProps) {
+  const reduced = useReducedMotion();
+  const [calling, setCalling] = useState<LibraryAvatar | null>(() => libraryAvatar(initialCall) ?? null);
+  const [caseIndex, setCaseIndex] = useState(0);
+  const [showSticky, setShowSticky] = useState(false);
+  const heroRef = useRef<HTMLElement>(null);
+  const line = useRotatingText(HERO_LINES, 2600, reduced);
   useReveal();
 
+  const appHref = authenticated ? "/dashboard/agents" : "/sign-in";
+  const appLabel = authenticated ? "Go to your avatars" : "Create your avatar";
+  const openCall = useCallback((slug: string) => setCalling(libraryAvatar(slug) ?? null), []);
+  const activeCase = USE_CASES[caseIndex];
+  const caseAvatar = libraryAvatar(activeCase.slug) ?? avatarLibrary[0];
+
+  // Links like /?call=sarah (from the pricing page) open that avatar's call;
+  // tidy the address bar so a refresh doesn't reopen it.
   useEffect(() => {
-    const onScroll = () => setNavRaised(window.scrollY > 16);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    const params = new URLSearchParams(window.location.search);
+    if (!params.has("call")) return;
+    params.delete("call");
+    const query = params.toString();
+    window.history.replaceState(null, "", `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`);
   }, []);
 
   useEffect(() => {
-    const stepNodes = Array.from(
-      document.querySelectorAll<HTMLElement>("[data-builder-step]"),
-    );
-    let animationFrame = 0;
-
-    const updateActiveStep = () => {
-      cancelAnimationFrame(animationFrame);
-      animationFrame = requestAnimationFrame(() => {
-        const focusLine = window.innerHeight * 0.48;
-        let closestStep = 0;
-        let closestDistance = Number.POSITIVE_INFINITY;
-
-        stepNodes.forEach((node) => {
-          const bounds = node.getBoundingClientRect();
-          const distance = Math.abs(bounds.top + bounds.height / 2 - focusLine);
-          if (distance < closestDistance) {
-            closestDistance = distance;
-            closestStep = Number(node.dataset.builderStep);
-          }
-        });
-
-        setActiveStep(closestStep);
-      });
-    };
-
-    updateActiveStep();
-    window.addEventListener("scroll", updateActiveStep, { passive: true });
-    window.addEventListener("resize", updateActiveStep);
-    return () => {
-      cancelAnimationFrame(animationFrame);
-      window.removeEventListener("scroll", updateActiveStep);
-      window.removeEventListener("resize", updateActiveStep);
-    };
+    const hero = heroRef.current;
+    if (!hero || !("IntersectionObserver" in window)) return;
+    const observer = new IntersectionObserver(([entry]) => setShowSticky(!entry.isIntersecting), { threshold: 0.05 });
+    observer.observe(hero);
+    return () => observer.disconnect();
   }, []);
 
-  const primaryHref = authenticated ? "/dashboard/agents" : "/sign-in";
-  const primaryLabel = authenticated ? "Go to app" : "Build your agent";
+  const sarah = libraryAvatar("sarah") ?? avatarLibrary[0];
 
   return (
-    <div className="landing-root">
-      <a className="skip-link" href="#main-content">
-        Skip to content
-      </a>
-      <header className="lp-nav" data-raised={navRaised}>
-        <RuhanaLogo href="/" />
-        <button
-          className="lp-menu-button"
-          onClick={() => setMenuOpen((value) => !value)}
-          type="button"
-          aria-controls="landing-navigation"
-          aria-expanded={menuOpen}
-          aria-label="Toggle navigation"
-        >
-          <span />
-          <span />
-        </button>
-        <nav
-          aria-label="Main navigation"
-          className="lp-nav-links"
-          data-open={menuOpen}
-          id="landing-navigation"
-        >
-          <a href="#how-it-works" onClick={() => setMenuOpen(false)}>
-            How it works
-          </a>
-          <a href="#use-cases" onClick={() => setMenuOpen(false)}>
-            Use cases
-          </a>
-          <a href="#impact" onClick={() => setMenuOpen(false)}>
-            Impact
-          </a>
-          <Link href="/pricing" onClick={() => setMenuOpen(false)}>
-            Pricing
-          </Link>
-          {/* <a href="#developers" onClick={() => setMenuOpen(false)}>Developers</a> */}
-        </nav>
-        <div className="lp-nav-actions">
-          {!authenticated && (
-            <Link className="lp-text-link" href="/sign-in">
-              Sign in
-            </Link>
-          )}
-          <Link
-            className="lp-button lp-button-dark lp-button-small"
-            href={primaryHref}
-          >
-            {primaryLabel}
-            <Icon name="arrow" size={16} />
-          </Link>
-        </div>
-      </header>
+    <div className="rh-root" data-motion={reduced ? "reduced" : "full"}>
+      <a className="rh-skip" href="#rh-main">Skip to content</a>
 
-      <main id="main-content">
-        <section className="lp-hero" id="product">
-          <div className="lp-hero-copy" data-reveal>
-            <span className="lp-eyebrow">
-              <i /> Context-aware video agents
-            </span>
-            <h1>
-              An agent that understands the page and{" "}
-              <em>knows what to do next.</em>
-            </h1>
-            <p>
-              Ruhana sees the products, clicks, questions, and intent behind
-              every visit. Then it talks, guides, and takes action.
-            </p>
-            <div className="lp-hero-actions">
-              <Link className="lp-button lp-button-dark" href={primaryHref}>
-                {primaryLabel}
-                <Icon name="arrow" />
-              </Link>
-              <a className="lp-button lp-button-light" href="#context">
-                See how it works
-                <Icon name="chevron" />
-              </a>
-            </div>
-            <div className="lp-hero-facts" aria-label="Product highlights">
-              <span>
-                <Icon name="check" size={15} /> Four guided steps
-              </span>
-              <span>
-                <Icon name="check" size={15} /> One-line install
-              </span>
-              <span>
-                <Icon name="check" size={15} /> Voice and chat
-              </span>
-            </div>
-          </div>
-          <div className="lp-hero-stage" ref={heroDemoRef} aria-hidden="true">
-            <div className="lp-stage-loading">
-              Preparing the live Ruhana preview…
-            </div>
-          </div>
-          <div className="lp-scroll-cue">
-            <span>Scroll to watch it become your widget</span>
-            <i />
-          </div>
-        </section>
+      <SiteNav animate authenticated={authenticated} current="home" />
 
-        <LiveDemo anchorRef={heroDemoRef} />
-
-        <section className="lp-context-section lp-section" id="context">
-          <div className="lp-section-heading" data-reveal>
-            <span className="lp-index">01 · Context</span>
-            <h2>
-              It reads the room.
-              <br />
-              <em>Because it reads the page.</em>
-            </h2>
-            <p>
-              A generic chatbot waits for the visitor to explain everything.
-              Ruhana already understands the page, the journey, and the signals
-              around the question.
-            </p>
-          </div>
-          <div className="context-browser" data-reveal>
-            <div className="browser-bar">
-              <i />
-              <i />
-              <i />
-              <span>yourstore.com/products/studio-chair</span>
-              <b>Live context</b>
-            </div>
-            <div className="browser-content">
-              <div className="browser-product-art">
-                <div className="chair-art">
-                  <span className="chair-back" />
-                  <span className="chair-seat" />
-                  <span className="chair-base" />
-                </div>
-                <span className="product-tag">New collection · 04</span>
-              </div>
-              <div className="browser-product-copy">
-                <span className="lp-kicker">Form / 04</span>
-                <h3>Studio chair</h3>
-                <p>
-                  Designed for long focus. Built from recycled aluminium and
-                  natural wool.
-                </p>
-                <div className="product-price">
-                  <strong>$680</strong>
-                  <span>Ships in 3–5 days</span>
-                </div>
-                <button type="button">Choose a finish</button>
-              </div>
-            </div>
-            <div className="context-signal signal-one">
-              <span>01</span>
-              <div>
-                <small>Page</small>
-                <strong>Studio chair</strong>
-              </div>
-            </div>
-            <div className="context-signal signal-two">
-              <span>02</span>
-              <div>
-                <small>Behaviour</small>
-                <strong>Compared 3 finishes</strong>
-              </div>
-            </div>
-            <div className="context-signal signal-three">
-              <span>03</span>
-              <div>
-                <small>Intent</small>
-                <strong>Delivery concern</strong>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section className="lp-action-section lp-section">
-          <div className="action-grid">
-            <div className="action-copy" data-reveal>
-              <span className="lp-index lp-index-light">02 · Action</span>
-              <h2>
-                From hesitation to a <em>useful next step.</em>
-              </h2>
-              <p>
-                Ruhana does more than answer. It can recommend, compare, capture
-                details, book a meeting, begin checkout, or hand the
-                conversation to a person.
+      <main id="rh-main">
+        {/* Hero: the floating faces are the demo. Each one is talking, and any of them starts a live call. */}
+        <section className="rh-hero" ref={heroRef}>
+          <div className="rh-hero-stage">
+            {HERO_BUBBLES.map((spot) => <AvatarBubble key={spot.slug} onCall={openCall} reduced={reduced} spot={spot} />)}
+            <div className="rh-hero-copy">
+              <h1>
+                <span className="rh-enter" style={{ "--i": 1 } as React.CSSProperties}>Create expressive avatars</span>
+                <span className="rh-hero-line rh-enter" style={{ "--i": 2 } as React.CSSProperties}>
+                  <span key={line.index}>{line.text}</span>
+                </span>
+              </h1>
+              <p className="rh-hero-sub rh-enter" style={{ "--i": 3 } as React.CSSProperties}>
+                Build real-time video agents that look, listen and talk like real people. Your customers get someone to talk to, any time of day.
               </p>
+              <div className="rh-hero-cta rh-enter" style={{ "--i": 4 } as React.CSSProperties}>
+                <button className="rh-btn rh-btn-talk" onClick={() => openCall("sarah")} type="button"><Icon name="phone" size={17} /> Talk to Sarah</button>
+                <Link className="rh-btn rh-btn-soft" href={appHref}>{appLabel}</Link>
+              </div>
+              <p className="rh-hero-hint rh-enter" style={{ "--i": 5 } as React.CSSProperties}>Tap any face to start a live call. It&apos;s free.</p>
             </div>
-            <div className="action-sequence" data-reveal>
-              <div className="action-question">
-                <span>Visitor</span>
-                <p>Will this fit under a 72 cm desk?</p>
-              </div>
-              <div className="action-route">
-                <i />
-                <span>Ruhana considers page + product + intent</span>
-                <i />
-              </div>
-              <div className="action-answer">
-                <span>Ruhana</span>
-                <p>
-                  Yes. With the standard base, the arms lower to 68 cm. I can
-                  set that configuration for you.
-                </p>
-              </div>
-              <div className="action-outcome">
-                <Icon name="spark" />
-                <div>
-                  <small>Next best action</small>
-                  <strong>Configure standard base</strong>
-                </div>
-                <button type="button" aria-label="Continue">
-                  <Icon name="arrow" />
+          </div>
+        </section>
+
+        {/* Avatars */}
+        <section className="rh-section" id="avatars">
+          <div className="rh-wrap">
+            <header className="rh-head" data-reveal>
+              <h2>Pick a face.<span>Or create your own.</span></h2>
+              <p>Hover over anyone to see them move. Every face here was made by our team, and you can make your own from a photo in about a minute.</p>
+            </header>
+            <div className="rh-faces">
+              {["sarah", "adam", "grace", "tomas"].map((slug, index) => {
+                const avatar = libraryAvatar(slug);
+                if (!avatar) return null;
+                return (
+                  <article className="rh-face" data-reveal key={slug} style={{ "--i": index } as React.CSSProperties}>
+                    <HoverVideo avatar={avatar} />
+                    <div className="rh-face-meta">
+                      <div><strong>{avatar.name}</strong><span>{avatar.role}</span></div>
+                      <button className="rh-btn rh-btn-talk rh-btn-sm" onClick={() => openCall(slug)} type="button" aria-label={`Talk to ${avatar.name}`}><Icon name="phone" size={15} /> Talk</button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+
+            <div className="rh-styles">
+              <header className="rh-head rh-head-sm" data-reveal>
+                <h3>Realistic, animated or cartoon.<span>One agent, three looks.</span></h3>
+                <p>Pick the style that fits your brand. Kids&apos; brands and games can go for a character like Rumi.</p>
+              </header>
+              <div className="rh-trio">
+                {["sarah", "sarah-animated", "sarah-cartoon"].map((slug, index) => {
+                  const avatar = libraryAvatar(slug);
+                  if (!avatar) return null;
+                  return (
+                    <div className="rh-trio-item" data-reveal key={slug} style={{ "--i": index } as React.CSSProperties}>
+                      <button className="rh-style" onClick={() => openCall(slug)} type="button" aria-label={`Talk to ${avatar.name}, ${avatar.style.toLowerCase()}`}>
+                        <HoverVideo avatar={avatar} />
+                        <span className="rh-style-meta"><strong>{avatar.style}</strong><span>Sarah</span></span>
+                      </button>
+                      {index < 2 && <span className="rh-trio-arrow" aria-hidden="true"><Icon name="arrow" size={20} /></span>}
+                    </div>
+                  );
+                })}
+                <button className="rh-style rh-character" data-reveal onClick={() => openCall("rumi")} style={{ "--i": 3 } as React.CSSProperties} type="button" aria-label="Talk to Rumi">
+                  <HoverVideo avatar={libraryAvatar("rumi") ?? avatarLibrary[0]} />
+                  <span className="rh-style-meta"><strong>Character</strong><span>Rumi, for kids and fun brands</span></span>
                 </button>
               </div>
             </div>
           </div>
-          <div className="action-capabilities" data-reveal>
-            {[
-              ["01", "Recommend", "Match the right option"],
-              ["02", "Qualify", "Understand real intent"],
-              ["03", "Act", "Book, capture, or convert"],
-              ["04", "Handoff", "Bring in a human cleanly"],
-            ].map(([number, title, body]) => (
-              <article key={number}>
-                <span>{number}</span>
-                <strong>{title}</strong>
-                <small>{body}</small>
-              </article>
-            ))}
+        </section>
+
+        {/* What's inside */}
+        <section className="rh-section rh-soft" id="how-it-works">
+          <div className="rh-wrap">
+            <header className="rh-center" data-reveal>
+              <h2>More than a face.</h2>
+              <p>Every Ruhana avatar comes ready to help your customers, not just chat with them.</p>
+            </header>
+            <div className="rh-anatomy">
+              <div className="rh-traits">
+                <Trait icon="bolt" index={0} title="Talks in real time">Listens and answers straight away, like a video call with a person.</Trait>
+                <Trait icon="book" index={1} title="Knows your business">Answers from your documents and website, not guesses.</Trait>
+                <Trait icon="globe" index={2} title="Speaks their language">Talks and listens in 52 languages.</Trait>
+              </div>
+              <div className="rh-portrait" data-reveal>
+                {reduced ? <img alt="Sarah" src={sarah.image} /> : <video autoPlay loop muted playsInline poster={sarah.image} src={sarah.card} />}
+                <button className="rh-btn rh-btn-talk" onClick={() => openCall("sarah")} type="button"><Icon name="phone" size={17} /> Talk to Sarah</button>
+              </div>
+              <div className="rh-traits">
+                <Trait icon="eye" index={3} title="Sees the context">Knows what your customer is looking at, so it helps with exactly that.</Trait>
+                <Trait icon="check" index={4} title="Gets things done">Books meetings, takes details and passes leads to your team.</Trait>
+                <Trait icon="heart" index={5} soon title="Reads the room">Notices when someone&apos;s confused or upset, and changes how it helps.</Trait>
+              </div>
+            </div>
           </div>
         </section>
 
-        <section className="lp-builder-section lp-section" id="how-it-works">
-          <div className="builder-intro" data-reveal>
-            <span className="lp-index">03 · Build</span>
-            <h2>
-              From idea to live
-              <br />
-              <em>in four clear steps.</em>
-            </h2>
-            <p>
-              No prompt engineering. No maze of settings. Every screen answers
-              one question and moves you closer to a working agent.
-            </p>
-          </div>
-          <div className="builder-layout">
-            <div className="builder-preview" data-step={activeStep}>
-              <div className="builder-window">
-                <div className="builder-window-head">
-                  <RuhanaLogo href="/" compact />
-                  <span>New agent</span>
-                  <b>Step {activeStep + 1} of 4</b>
-                </div>
-                <div className="builder-progress">
-                  <i />
-                  <i />
-                  <i />
-                  <i />
-                </div>
-                <div className="builder-screen builder-screen-avatar">
-                  <span className="lp-kicker">Choose an avatar</span>
-                  <h3>A presence your visitors will remember.</h3>
-                  <div className="builder-avatar-stage" aria-live="polite">
-                    {builderAvatars.map((avatar, index) => (
-                      <div
-                        aria-hidden={activeBuilderAvatarIndex !== index}
-                        className="builder-avatar-frame"
-                        data-active={activeBuilderAvatarIndex === index}
-                        key={avatar.name + "-" + avatar.kind}
-                      >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          alt=""
-                          loading={index === 0 ? "eager" : "lazy"}
-                          src={avatar.imageUrl}
-                        />
-                        <span>{avatar.kind}</span>
-                      </div>
-                    ))}
-                    <div className="builder-avatar-switcher" aria-hidden="true">
-                      {builderAvatars.map((avatar, index) => (
-                        <i
-                          data-active={activeBuilderAvatarIndex === index}
-                          key={avatar.kind + "-indicator"}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                  <div className="builder-field">
-                    <span>Agent name</span>
-                    <strong>
-                      {
-                        [
-                          "Sarah · Sales partner",
-                          "Sarah · Animated",
-                          "Rumi · Animal avatar",
-                          "Sarah · Live",
-                        ][activeStep]
-                      }
-                    </strong>
-                  </div>
-                  <button type="button">
-                    {
-                      [
-                        "Use this avatar",
-                        "Add context",
-                        "Review behaviour",
-                        "Copy widget code",
-                      ][activeStep]
-                    }
-                    <Icon name="arrow" size={16} />
-                  </button>
-                </div>
-              </div>
+        {/* Everywhere */}
+        <section className="rh-section" id="everywhere">
+          <div className="rh-wrap">
+            <header className="rh-head" data-reveal>
+              <h2>One face, everywhere.<span>Wherever your customers are.</span></h2>
+              <p>Put your avatar on a screen at the counter, a kiosk in your branch, or inside your website and app. Same face, same knowledge.</p>
+            </header>
+            <div className="rh-places">
+              <Place avatar={libraryAvatar("adam")} index={0} kind="screen" label="In your store" />
+              <Place avatar={libraryAvatar("tomas")} index={1} kind="kiosk" label="In your branch" />
+              <Place avatar={libraryAvatar("isabel")} index={2} kind="phone" label="In your app and website" />
             </div>
-            <div className="builder-steps">
-              {steps.map((step, index) => (
-                <article
-                  data-builder-step={index}
-                  data-active={activeStep === index}
-                  key={step.number}
-                >
-                  <span>{step.number}</span>
-                  <div>
-                    <h3>{step.title}</h3>
-                    <p>{step.body}</p>
-                  </div>
-                </article>
+          </div>
+        </section>
+
+        {/* Steps */}
+        <section className="rh-section rh-tight">
+          <div className="rh-wrap">
+            <header className="rh-head" data-reveal>
+              <h2>Live in an afternoon.<span>No code needed.</span></h2>
+              <p>If you can fill in a form, you can create a Ruhana avatar.</p>
+            </header>
+            <div className="rh-steps">
+              <article className="rh-step" data-reveal style={{ "--i": 0 } as React.CSSProperties}>
+                <div className="rh-step-visual"><div className="rh-pick">{["sarah", "adam", "grace", "rumi"].map((slug, index) => <img alt="" className={index === 0 ? "is-on" : ""} key={slug} src={libraryAvatar(slug)?.image} />)}</div></div>
+                <span>Step 1</span><h4>Pick or create a face</h4><p>Choose one of ours, or upload a photo and get your own in about a minute.</p>
+              </article>
+              <article className="rh-step" data-reveal style={{ "--i": 1 } as React.CSSProperties}>
+                <div className="rh-step-visual"><div className="rh-docs"><b>Price list.pdf</b><b>Returns policy.docx</b><b>yourbusiness.com</b><em>Learning your business</em></div></div>
+                <span>Step 2</span><h4>Teach it your business</h4><p>Add your documents and website. It learns your products, prices and policies.</p>
+              </article>
+              <article className="rh-step" data-reveal style={{ "--i": 2 } as React.CSSProperties}>
+                <div className="rh-step-visual"><div className="rh-live-chip"><i /> Sarah is live<small>12 conversations today</small></div></div>
+                <span>Step 3</span><h4>Put it to work</h4><p>On a store screen, a kiosk, your app or your website. Read every conversation after.</p>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        {/* Use cases */}
+        <section className="rh-section rh-soft" id="use-cases">
+          <div className="rh-wrap">
+            <header className="rh-head" data-reveal>
+              <h2>Where Ruhana works.<span>Anywhere a chatbot or a queue is today.</span></h2>
+            </header>
+            <div className="rh-tabs" data-reveal role="tablist" aria-label="Use cases">
+              {USE_CASES.map((item, index) => (
+                <button aria-selected={index === caseIndex} className={index === caseIndex ? "is-on" : ""} key={item.tab} onClick={() => setCaseIndex(index)} role="tab" type="button">{item.tab}</button>
               ))}
             </div>
-          </div>
-        </section>
-
-        <section className="lp-roles-section lp-section" id="use-cases">
-          <div className="roles-heading" data-reveal>
-            <div>
-              <span className="lp-index">04 · One platform, many roles</span>
-              <h2>
-                The right presence
-                <br />
-                <em>for every moment.</em>
-              </h2>
-            </div>
-            <p>
-              Start with a Ruhana avatar or bring your own photo. Give every
-              role its own knowledge, voice, goals, and handoff rules.
-            </p>
-          </div>
-          <div className="role-cards" data-reveal>
-            {roles.map((role, index) => (
-              <article className="role-card" key={role.name}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  className="role-avatar-image"
-                  src={role.imageUrl}
-                  alt={role.name + ", " + role.role}
-                  loading="lazy"
-                />
-                <div className="role-card-number">0{index + 1}</div>
-                <div className="role-card-copy">
-                  <span>{role.role}</span>
-                  <h3>{role.name}</h3>
-                  <p>{role.line}</p>
-                </div>
-                <div className="role-wave" aria-hidden="true">
-                  {Array.from({ length: 18 }, (_, item) => (
-                    <i key={item} />
-                  ))}
-                </div>
-              </article>
-            ))}
-          </div>
-          <p className="asset-note">
-            Ruhana original avatar collection · Your custom avatars remain
-            private to your workspace.
-          </p>
-        </section>
-
-        <section className="lp-impact-section lp-section" id="impact">
-          <div className="impact-heading" data-reveal>
-            <span className="lp-index">05 · Impact</span>
-            <h2>
-              See what changed
-              <br />
-              <em>after the conversation.</em>
-            </h2>
-            <p>
-              Not a vanity dashboard. Ruhana connects conversations to outcomes
-              so you can see where it helped—and where the experience still
-              needs work.
-            </p>
-          </div>
-          <div className="impact-dashboard" data-reveal>
-            <div className="impact-topbar">
-              <div>
-                <RuhanaLogo href="/" compact />
-                <span>Impact overview</span>
+            <div className="rh-case" data-reveal role="tabpanel">
+              <div className="rh-case-video">
+                {reduced ? <img alt="" src={caseAvatar.image} /> : <video autoPlay key={caseAvatar.slug} loop muted playsInline poster={caseAvatar.image} src={caseAvatar.card} />}
+                <span className="rh-case-tag">{activeCase.where}</span>
               </div>
-              <button type="button">
-                Last 30 days <Icon name="chevron" size={14} />
-              </button>
-            </div>
-            <div className="impact-metrics">
-              <article>
-                <span>Useful outcomes</span>
-                <strong>68%</strong>
-                <small>
-                  <b>+12%</b> this month
-                </small>
-              </article>
-              <article>
-                <span>Qualified visitors</span>
-                <strong>184</strong>
-                <small>From 612 conversations</small>
-              </article>
-              <article>
-                <span>Resolved in session</span>
-                <strong>76%</strong>
-                <small>Without a handoff</small>
-              </article>
-            </div>
-            <div className="impact-main">
-              <div className="impact-chart-card">
-                <div className="impact-card-head">
-                  <div>
-                    <strong>Outcomes over time</strong>
-                    <span>Conversation → useful result</span>
-                  </div>
-                  <span className="impact-legend">
-                    <i /> Outcomes
-                  </span>
-                </div>
-                <div className="impact-chart">
-                  {[34, 42, 37, 51, 48, 58, 53, 66, 62, 71, 68, 78].map(
-                    (height, index) => (
-                      <i key={index} style={{ height: `${height}%` }} />
-                    ),
-                  )}
-                  <span className="chart-line line-one" />
-                  <span className="chart-line line-two" />
-                  <span className="chart-line line-three" />
-                </div>
-                <div className="chart-labels">
-                  <span>Week 1</span>
-                  <span>Week 2</span>
-                  <span>Week 3</span>
-                  <span>Today</span>
-                </div>
-              </div>
-              <div className="impact-results-card">
-                <div className="impact-card-head">
-                  <div>
-                    <strong>What Ruhana did</strong>
-                    <span>Completed actions</span>
-                  </div>
-                </div>
-                {[
-                  ["Product recommendation", "82", 82],
-                  ["Lead qualified", "47", 62],
-                  ["Meeting booked", "31", 44],
-                  ["Human handoff", "24", 34],
-                ].map(([label, value, width]) => (
-                  <div className="result-row" key={String(label)}>
-                    <div>
-                      <span>{label}</span>
-                      <strong>{value}</strong>
-                    </div>
-                    <i>
-                      <b style={{ width: `${width}%` }} />
-                    </i>
-                  </div>
+              <div className="rh-case-chat" key={activeCase.tab}>
+                {activeCase.chat.map(([who, text], index) => (
+                  <div className="rh-msg rh-pop" data-role={who === "q" ? "user" : "assistant"} key={text} style={{ "--i": index } as React.CSSProperties}>{text}</div>
                 ))}
-              </div>
-            </div>
-            <span className="demo-data-label">Illustrative dashboard data</span>
-          </div>
-        </section>
-
-        <section className="lp-deploy-section lp-section" id="developers">
-          <div className="deploy-card" data-reveal>
-            <div className="deploy-copy">
-              <span className="lp-index lp-index-light">06 · Deploy</span>
-              <h2>
-                One line between
-                <br />
-                built and <em>live.</em>
-              </h2>
-              <p>
-                Paste the Ruhana snippet before your closing body tag. The
-                widget inherits its saved identity, behaviour, and knowledge
-                automatically.
-              </p>
-              <div className="deploy-list">
-                <span>
-                  <Icon name="check" /> Works on any website
-                </span>
-                <span>
-                  <Icon name="check" /> Responsive by default
-                </span>
-                <span>
-                  <Icon name="check" /> Versioned and reversible
-                </span>
-              </div>
-            </div>
-            <div className="code-window">
-              <div className="code-head">
-                <span>
-                  <Icon name="code" size={16} /> Install widget
-                </span>
-                <b>HTML</b>
-              </div>
-              <pre aria-label="Example widget installation code">
-                <code>
-                  <span>&lt;script</span>
-                  {"\n  "}
-                  <b>src</b>=
-                  <em>&quot;https://cdn.ruhana.ai/widget.js&quot;</em>
-                  {"\n  "}
-                  <b>data-agent</b>=<em>&quot;your-agent-id&quot;</em>
-                  {"\n  "}
-                  <span>defer&gt;&lt;/script&gt;</span>
-                </code>
-              </pre>
-              <div className="code-success">
-                <span>
-                  <Icon name="check" />
-                </span>
-                <div>
-                  <strong>Your agent is live</strong>
-                  <small>Visible on all published pages</small>
+                <div className="rh-case-foot">
+                  <div className="rh-case-does">{activeCase.does.map((item) => <span key={item}>{item}</span>)}</div>
+                  <button className="rh-btn rh-btn-talk rh-btn-sm" onClick={() => openCall(caseAvatar.slug)} type="button"><Icon name="phone" size={15} /> Talk to {caseAvatar.name}</button>
                 </div>
               </div>
             </div>
           </div>
         </section>
 
-        <section className="lp-final-section">
-          <div className="final-avatar-field" aria-hidden="true">
-            {[0, 1, 2, 4, 5, 6, 7].map((index) => (
-              <AtlasAvatar index={index} key={index} />
-            ))}
+        {/* Your own face */}
+        <section className="rh-section">
+          <div className="rh-wrap rh-own">
+            <div data-reveal>
+              <h2>A face that&apos;s only yours.</h2>
+              <p className="rh-lead">Upload a photo of your brand ambassador, your founder or your mascot, and we&apos;ll turn it into a talking avatar in about a minute. Want something unique? Our team can design one for you.</p>
+              <Link className="rh-btn rh-btn-dark" href={appHref}>{appLabel} <Icon name="arrow" size={16} /></Link>
+              <p className="rh-fine">Only use photos you have permission to use.</p>
+            </div>
+            <div className="rh-own-visual" data-reveal>
+              <figure><img alt="" src={libraryAvatar("isabel")?.image} /><figcaption>Your photo</figcaption></figure>
+              <span aria-hidden="true"><Icon name="arrow" size={22} /></span>
+              <figure className="is-live">
+                {reduced ? <img alt="" src={libraryAvatar("isabel")?.image} /> : <video autoPlay loop muted playsInline poster={libraryAvatar("isabel")?.image} src={libraryAvatar("isabel")?.card} />}
+                <figcaption><i /> Talking a minute later</figcaption>
+              </figure>
+            </div>
           </div>
-          <div className="final-copy" data-reveal>
-            <span className="lp-eyebrow">
-              <i /> Ready when your visitors are
-            </span>
-            <h2>
-              Make every visit
-              <br />
-              <em>feel understood.</em>
-            </h2>
-            <p>Build your first high-IQ sales or support avatar in minutes.</p>
-            <Link className="lp-button lp-button-dark" href={primaryHref}>
-              {primaryLabel}
-              <Icon name="arrow" />
-            </Link>
+        </section>
+
+        {/* Next */}
+        <section className="rh-section rh-tight">
+          <div className="rh-wrap">
+            <div className="rh-next" data-reveal>
+              <div>
+                <span className="rh-tag">What we&apos;re building next</span>
+                <h2>Next, Ruhana learns how you feel.</h2>
+                <p className="rh-lead">We&apos;re teaching our avatars to notice when someone&apos;s confused or frustrated. Then they slow down, explain it another way, or bring in a person.</p>
+              </div>
+              <div className="rh-feel">
+                <img alt="" src={libraryAvatar("grace")?.image} />
+                <div className="rh-feel-chip rh-feel-a"><small>Grace notices</small>The customer looks confused</div>
+                <div className="rh-feel-chip rh-feel-b"><small>So she</small>explains it again, more simply</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Pricing */}
+        <section className="rh-section rh-tight" id="pricing">
+          <div className="rh-wrap">
+            <header className="rh-head" data-reveal>
+              <h2>Pay for the minutes they talk.<span>Plans from $39 a month.</span></h2>
+              <p>When nobody&apos;s talking, you&apos;re not paying. Every plan comes with all of our avatars.</p>
+            </header>
+            <div className="rh-prices">
+              {pricingPlans.map((plan, index) => (
+                <Link className={`rh-price${plan.recommended ? " is-pop" : ""}`} data-reveal href="/pricing" key={plan.name} style={{ "--i": index } as React.CSSProperties}>
+                  <h5>{plan.name}{plan.recommended && <em>Most popular</em>}</h5>
+                  <div className="rh-amount">{plan.name === "Enterprise" ? "Let's talk" : plan.priceLabel}{plan.name !== "Enterprise" && <small> / month</small>}</div>
+                  <p>{plan.summary}</p>
+                </Link>
+              ))}
+            </div>
+            <div className="rh-more" data-reveal><Link href="/pricing">See full pricing <Icon name="arrow" size={15} /></Link></div>
+          </div>
+        </section>
+
+        {/* Final */}
+        <section className="rh-final rh-soft">
+          <div className="rh-final-stage">
+            {FINAL_BUBBLES.map((spot) => <AvatarBubble key={spot.slug} onCall={openCall} reduced={reduced} spot={spot} />)}
+          </div>
+          <div className="rh-wrap" data-reveal>
+            <h2>Say hi. They&apos;re live right now.</h2>
+            <p className="rh-lead">Tap anyone to start talking. No sign-up needed.</p>
+            <div className="rh-hero-cta">
+              <button className="rh-btn rh-btn-talk" onClick={() => openCall("sarah")} type="button"><Icon name="phone" size={17} /> Talk to Sarah</button>
+              <Link className="rh-btn rh-btn-soft" href={appHref}>{appLabel}</Link>
+            </div>
           </div>
         </section>
       </main>
 
-      <footer className="lp-footer">
-        <div className="footer-top">
-          <RuhanaLogo href="/" />
-          <p>
-            Context-aware video agents for the moments that move a business
-            forward.
-          </p>
-        </div>
-        <div className="footer-links">
-          <div>
-            <span>Product</span>
-            <a href="#how-it-works">How it works</a>
-            <a href="#use-cases">Use cases</a>
-            <a href="#impact">Analytics</a>
-            <Link href="/pricing">Pricing</Link>
-          </div>
-          <div>
-            <span>Build</span>
-            <Link href={primaryHref}>Create an agent</Link>
-            <a href="#developers">Developers</a>
-            <Link href="/sign-in">Sign in</Link>
-          </div>
-          <div>
-            <span>Principles</span>
-            <p>Context aware</p>
-            <p>Visitor controlled</p>
-            <p>Measurable outcomes</p>
-          </div>
-          <div>
-            <span>Company</span>
-            <Link href="/privacy">Privacy Policy</Link>
-            <Link href="/terms">Terms of Service</Link>
-            <a href="mailto:support@ruhanaai.com">Contact</a>
-          </div>
-        </div>
-        <div className="footer-bottom">
-          <span>© {new Date().getFullYear()} Ruhana AI</span>
-          <span>Built for useful conversations.</span>
-        </div>
-      </footer>
+      <SiteFooter />
+
+      <button aria-label="Talk to Sarah" className={`rh-sticky${showSticky && !calling ? " is-on" : ""}`} onClick={() => openCall("sarah")} type="button">
+        <span className="rh-sticky-face">{reduced ? <img alt="" src={sarah.image} /> : <video autoPlay loop muted playsInline poster={sarah.image} src={sarah.bubble} />}</span>
+        <span className="rh-sticky-copy"><strong>Talk to Sarah</strong><small>She&apos;s live now</small></span>
+        <span className="rh-sticky-call"><Icon name="phone" size={16} /></span>
+      </button>
+
+      {calling && <CallDialog avatar={calling} key={calling.slug} onClose={() => setCalling(null)} />}
     </div>
+  );
+}
+
+function Trait({ icon, index, title, soon, children }: { icon: IconName; index: number; title: string; soon?: boolean; children: React.ReactNode }) {
+  return (
+    <div className="rh-trait" data-reveal style={{ "--i": index } as React.CSSProperties}>
+      <span className="rh-trait-icon"><Icon name={icon} size={19} /></span>
+      <strong>{title}{soon && <em>Coming soon</em>}</strong>
+      <p>{children}</p>
+    </div>
+  );
+}
+
+function Place({ avatar, index, kind, label }: { avatar: LibraryAvatar | undefined; index: number; kind: "screen" | "kiosk" | "phone"; label: string }) {
+  if (!avatar) return null;
+  return (
+    <figure className={`rh-place is-${kind}`} data-reveal style={{ "--i": index } as React.CSSProperties}>
+      <div className="rh-place-scene">
+        <div className="rh-device">
+          <video autoPlay loop muted playsInline poster={avatar.image} src={avatar.card} />
+        </div>
+      </div>
+      <figcaption><strong>{label}</strong><span>{avatar.name}, {avatar.role.toLowerCase()}</span></figcaption>
+    </figure>
   );
 }
