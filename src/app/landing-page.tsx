@@ -7,6 +7,19 @@ import Link from "next/link";
 import type { AnamClient } from "@anam-ai/js-sdk";
 import { SiteFooter, SiteNav } from "@/components/site-chrome";
 import { avatarLibrary, libraryAvatar, type LibraryAvatar } from "@/lib/avatar-library";
+import {
+  fetchUrdu,
+  hasHindiScript,
+  callStartError,
+  isAbortError,
+  markAvatarSpeech,
+  markLatency,
+  pickOpener,
+  showInUrdu,
+  speakBrainReply,
+  warmBrain,
+  type BrainMessage,
+} from "@/lib/brain-client";
 import { pricingPlans } from "@/lib/pricing";
 
 type LandingPageProps = {
@@ -253,6 +266,10 @@ function CallDialog({ avatar, onClose }: { avatar: LibraryAvatar; onClose: () =>
   const [error, setError] = useState<string | null>(null);
   const anamRef = useRef<AnamClient | null>(null);
   const sessionRef = useRef<{ token: string; id: string; name: string } | null>(null);
+  // The conversation so far, sent with each turn. A newer turn cancels a reply
+  // that is still on its way.
+  const brainHistoryRef = useRef<BrainMessage[]>([]);
+  const replyAbortRef = useRef<AbortController | null>(null);
   const historyIndexRef = useRef(-1);
   const attemptRef = useRef(0);
   const startButtonRef = useRef<HTMLButtonElement>(null);
@@ -266,6 +283,24 @@ function CallDialog({ avatar, onClose }: { avatar: LibraryAvatar; onClose: () =>
     setMessages((current) => [...current, { role, text }].slice(-6));
   }, []);
 
+  // A visitor's words: Urdu that arrives in Hindi script shows in Urdu script at
+  // once, then in properly spelled Urdu when the server returns it.
+  const addVisitorLine = useCallback((text: string) => {
+    const shown = showInUrdu(text);
+    setMessages((current) => [...current, { role: "user" as const, text: shown }].slice(-6));
+    if (!hasHindiScript(text)) return;
+    void fetchUrdu(text).then((urdu) => {
+      if (urdu === shown) return;
+      setMessages((current) => {
+        const index = current.map((line) => line.role === "user" && line.text === shown).lastIndexOf(true);
+        if (index < 0) return current;
+        const next = [...current];
+        next[index] = { role: "user", text: urdu };
+        return next;
+      });
+    });
+  }, []);
+
   const getSession = useCallback(async () => {
     if (sessionRef.current) return sessionRef.current;
     const response = await fetch("/api/demo-session", {
@@ -277,27 +312,38 @@ function CallDialog({ avatar, onClose }: { avatar: LibraryAvatar; onClose: () =>
     if (!response.ok) throw new Error(body.error ?? "The call couldn't start. Please try again.");
     const session = { token: String(body.sessionToken), id: String(body.sessionId), name: String(body.agentName ?? avatar.name) };
     sessionRef.current = session;
+    brainHistoryRef.current = [];
+    warmBrain(session.id);
     setName(session.name);
     return session;
   }, [avatar.name, avatar.slug]);
 
-  const askBrain = useCallback(async (text: string, session: { id: string; name: string }) => {
-    const response = await fetch("/api/brain", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        sessionId: session.id,
-        userText: text,
-        personaName: session.name,
-        liveContext: { path: "/", visibleSection: "Live call on the Ruhana homepage" },
-      }),
-    });
-    const body = await response.json();
-    if (!response.ok) throw new Error(body.error ?? "That answer didn't come through. Please try again.");
-    return String(body.replyText ?? "").trim();
-  }, []);
+  const askBrain = useCallback(
+    async (text: string, session: { id: string; name: string }, client: AnamClient | null) => {
+      replyAbortRef.current?.abort();
+      const controller = new AbortController();
+      replyAbortRef.current = controller;
+      try {
+        return await speakBrainReply(
+          {
+            sessionId: session.id,
+            userText: text,
+            history: brainHistoryRef.current,
+            personaName: session.name,
+            liveContext: { path: "/", visibleSection: "Live call on the Ruhana homepage" },
+          },
+          // Sarah acknowledges straight away; the answer follows as it's written.
+          { avatar: client, signal: controller.signal, opener: pickOpener(text) },
+        );
+      } finally {
+        if (replyAbortRef.current === controller) replyAbortRef.current = null;
+      }
+    },
+    [],
+  );
 
   const endCall = useCallback(async () => {
+    replyAbortRef.current?.abort();
     attemptRef.current += 1;
     const client = anamRef.current;
     anamRef.current = null;
@@ -340,6 +386,9 @@ function CallDialog({ avatar, onClose }: { avatar: LibraryAvatar; onClose: () =>
         anamRef.current = null;
         setStatus((current) => (current === "error" ? current : "ended"));
       });
+      // Timings for ?latency: when the visitor stops, and when the avatar starts answering.
+      client.addListener(AnamEvent.USER_SPEECH_ENDED, () => markLatency("visitor stopped talking", true));
+      client.addListener(AnamEvent.MESSAGE_STREAM_EVENT_RECEIVED, markAvatarSpeech);
       client.addListener(AnamEvent.MESSAGE_HISTORY_UPDATED, async (history) => {
         const index = history.length - 1;
         if (index <= historyIndexRef.current) return;
@@ -347,16 +396,15 @@ function CallDialog({ avatar, onClose }: { avatar: LibraryAvatar; onClose: () =>
         if (!latest || latest.role !== "user") return;
         const text = String(latest.content ?? "").trim();
         if (!text) return;
+        markLatency("transcript ready");
         historyIndexRef.current = index;
         lastActivityRef.current = Date.now();
-        addMessage("user", text);
+        addVisitorLine(text);
         try {
-          const reply = await askBrain(text, session);
-          if (!reply) return;
-          addMessage("assistant", reply);
-          await client.talk(reply);
-        } catch {
-          setError("I missed that one. Could you say it again?");
+          const reply = await askBrain(text, session, client);
+          if (reply) addMessage("assistant", reply);
+        } catch (cause) {
+          if (!isAbortError(cause)) setError("I missed that one. Could you say it again?");
         }
       });
 
@@ -365,9 +413,9 @@ function CallDialog({ avatar, onClose }: { avatar: LibraryAvatar; onClose: () =>
     } catch (cause) {
       if (attemptRef.current !== attempt) return;
       setStatus("error");
-      setError(cause instanceof Error ? cause.message : "The call couldn't start. Please try again.");
+      setError(callStartError(cause, "The call couldn't start. Please try again."));
     }
-  }, [addMessage, askBrain, getSession]);
+  }, [addMessage, addVisitorLine, askBrain, getSession]);
 
   const toggleMic = useCallback(() => {
     const client = anamRef.current;
@@ -389,20 +437,20 @@ function CallDialog({ avatar, onClose }: { avatar: LibraryAvatar; onClose: () =>
     setSending(true);
     setError(null);
     lastActivityRef.current = Date.now();
-    addMessage("user", text);
+    markLatency("visitor sent a message", true);
+    addVisitorLine(text);
     try {
       const session = await getSession();
-      const reply = await askBrain(text, session);
-      if (reply) {
-        addMessage("assistant", reply);
-        if (anamRef.current?.isStreaming()) await anamRef.current.talk(reply);
-      }
+      const reply = await askBrain(text, session, anamRef.current);
+      if (reply) addMessage("assistant", reply);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "That answer didn't come through. Please try again.");
+      if (!isAbortError(cause)) {
+        setError(cause instanceof Error ? cause.message : "That answer didn't come through. Please try again.");
+      }
     } finally {
       setSending(false);
     }
-  }, [addMessage, askBrain, getSession, input, sending]);
+  }, [addMessage, addVisitorLine, askBrain, getSession, input, sending]);
 
   const close = useCallback(() => {
     void endCall();

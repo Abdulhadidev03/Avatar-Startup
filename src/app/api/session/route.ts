@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase";
 import { pickFallbackAvatarId } from "@/lib/landing-demo";
+import { ANAM_VOICE_DETECTION } from "@/lib/anam-voice";
 
 type AvatarRecord = {
   id?: string;
@@ -151,6 +152,7 @@ export async function POST(request: NextRequest) {
             avatarModel: "cara-4",
             voiceId,
             llmId: "CUSTOMER_CLIENT_V1",
+            voiceDetectionOptions: ANAM_VOICE_DETECTION,
           },
           sessionOptions: {
             videoWidth: orientation === "portrait" ? 768 : 1152,
@@ -181,6 +183,7 @@ export async function POST(request: NextRequest) {
                 avatarModel: "cara-4",
                 voiceId,
                 llmId: "CUSTOMER_CLIENT_V1",
+                voiceDetectionOptions: ANAM_VOICE_DETECTION,
               },
               sessionOptions: {
                 videoWidth: orientation === "portrait" ? 768 : 1152,

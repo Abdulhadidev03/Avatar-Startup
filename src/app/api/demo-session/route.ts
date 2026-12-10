@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase";
 import { getLiveAgent, resolveLandingAvatar } from "@/lib/landing-demo";
 import { libraryAvatar } from "@/lib/avatar-library";
+import { ANAM_VOICE_DETECTION } from "@/lib/anam-voice";
 
 const requests = new Map<string, { count: number; resetAt: number }>();
 const WINDOW_MS = 10 * 60 * 1000;
@@ -55,6 +56,7 @@ function mintSessionToken(apiKey: string, persona: { name: string; avatarId: str
         avatarModel: "cara-4",
         voiceId: persona.voiceId,
         llmId: "CUSTOMER_CLIENT_V1",
+        voiceDetectionOptions: ANAM_VOICE_DETECTION,
       },
       // Portrait keeps the whole head in frame: Anam's landscape render crops
       // the top of the source image, which put heads against the top edge.

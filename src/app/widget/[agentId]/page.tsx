@@ -10,6 +10,17 @@ import {
 } from "react";
 import { createClient, AnamEvent } from "@anam-ai/js-sdk";
 import type { AnamClient } from "@anam-ai/js-sdk";
+import {
+  fetchUrdu,
+  hasHindiScript,
+  callStartError,
+  isAbortError,
+  pickOpener,
+  showInUrdu,
+  speakBrainReply,
+  warmBrain,
+  type BrainMessage,
+} from "@/lib/brain-client";
 
 type Status =
   | "idle"
@@ -170,6 +181,10 @@ export default function WidgetPage({
   const channelRef = useRef<string | null>(null);
   const liveContextRef = useRef<LiveContext | null>(null);
   const recentEventsRef = useRef<JourneyEvent[]>([]);
+  // The conversation so far, sent with each turn. A newer turn cancels a reply
+  // that is still on its way.
+  const brainHistoryRef = useRef<BrainMessage[]>([]);
+  const replyAbortRef = useRef<AbortController | null>(null);
 
   const addMessage = useCallback(
     (role: Message["role"], text: string) => {
@@ -183,6 +198,21 @@ export default function WidgetPage({
     },
     [],
   );
+
+  // A visitor's words: Urdu that arrives in Hindi script shows in Urdu script at
+  // once, then in properly spelled Urdu when the server returns it.
+  const addVisitorLine = useCallback((text: string) => {
+    const shown = showInUrdu(text).trim();
+    if (!shown) return;
+    messageIdRef.current += 1;
+    const id = messageIdRef.current;
+    setMessages((current) => [...current, { id, role: "user", text: shown }]);
+    if (!hasHindiScript(text)) return;
+    void fetchUrdu(text).then((urdu) => {
+      if (urdu === shown) return;
+      setMessages((current) => current.map((line) => (line.id === id ? { ...line, text: urdu } : line)));
+    });
+  }, []);
 
   const postToParent = useCallback(
     (type: string, detail: Record<string, unknown> = {}) => {
@@ -308,6 +338,7 @@ export default function WidgetPage({
 
         sessionIdRef.current = body.sessionId;
         sessionTokenRef.current = body.sessionToken;
+        warmBrain(body.sessionId);
         if (mode === "text") setStatus("chatting");
 
         return {
@@ -340,46 +371,36 @@ export default function WidgetPage({
     async (text: string) => {
       setSending(true);
       setComposerError(null);
+      replyAbortRef.current?.abort();
+      const controller = new AbortController();
+      replyAbortRef.current = controller;
 
       try {
         const { sessionId } = await ensureSession("text");
-        const response = await fetch("/api/brain", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
+        // On a live call the avatar acknowledges straight away and the answer
+        // follows as it's written. A text-only chat just gets the reply.
+        const replyText = await speakBrainReply(
+          {
             sessionId,
             userText: text,
+            history: brainHistoryRef.current,
             liveContext: liveContextRef.current,
             recentEvents: recentEventsRef.current,
-          }),
-        });
-        const body = await response.json().catch(() => ({}));
-        if (!response.ok) {
-          throw new Error(body.error ?? "Reply unavailable");
-        }
-
-        const replyText = String(body.replyText ?? "").trim();
-        if (body.debug?.systemPrompt) {
-          console.groupCollapsed(
-            "%c🧠 [AGENT BRAIN SYSTEM PROMPT & CONTEXT]",
-            "color: #0ea5e9; font-weight: bold; font-size: 12px; padding: 2px 4px; background: #0f172a; border-radius: 4px;"
-          );
-          console.log("%cLive Screen Context:", "font-weight: bold; color: #10b981;", body.debug.liveContext);
-          console.log("%cVisitor Browsing Journey:", "font-weight: bold; color: #f59e0b;", body.debug.recentEvents);
-          console.log("%cFinal System Prompt Sent to LLM:\n\n", "font-weight: bold; color: #c084fc;", body.debug.systemPrompt);
-          console.groupEnd();
-        }
+          },
+          { avatar: anamRef.current, signal: controller.signal, opener: pickOpener(text) },
+        );
         if (!replyText) return;
         addMessage("assistant", replyText);
-        if (anamRef.current?.isStreaming()) {
-          anamRef.current.talk(replyText);
-        }
-      } catch {
+      } catch (caughtError) {
+        if (isAbortError(caughtError)) return;
         setComposerError(
           "I couldn’t send that. Please check your connection and try again.",
         );
       } finally {
-        setSending(false);
+        if (replyAbortRef.current === controller) {
+          replyAbortRef.current = null;
+          setSending(false);
+        }
       }
     },
     [addMessage, ensureSession],
@@ -391,11 +412,11 @@ export default function WidgetPage({
       if (!text || sending) return;
       setShowCallGate(false);
       setUserInput("");
-      addMessage("user", text);
+      addVisitorLine(text);
       await askBrain(text);
       composerRef.current?.focus();
     },
-    [addMessage, askBrain, sending],
+    [addVisitorLine, askBrain, sending],
   );
 
   const startVoice = useCallback(
@@ -415,6 +436,7 @@ export default function WidgetPage({
         sessionIdRef.current = null;
         sessionTokenRef.current = null;
         sessionPromiseRef.current = null;
+        brainHistoryRef.current = [];
         greetingSpokenRef.current = false;
         setMessages(() => {
           messageIdRef.current += 1;
@@ -504,7 +526,7 @@ export default function WidgetPage({
           const text = (latest.content ?? "").trim();
           if (!text) return;
           lastProcessedIndex = index;
-          addMessage("user", text);
+          addVisitorLine(text);
           await askBrain(text);
         });
 
@@ -513,11 +535,7 @@ export default function WidgetPage({
         voiceStartingRef.current = false;
         setListening(false);
         setMicMuted(true);
-        const message =
-          caughtError instanceof Error
-            ? caughtError.message
-            : "Could not start voice";
-        setError(message);
+        setError(callStartError(caughtError, "Could not start voice"));
         setStatus("error");
         if (anamRef.current) {
           intentionalStopRef.current = true;
@@ -528,7 +546,7 @@ export default function WidgetPage({
         sessionTokenRef.current = null;
       }
     },
-    [addMessage, askBrain, ensureSession],
+    [addVisitorLine, askBrain, ensureSession],
   );
 
   const toggleMicrophone = useCallback(() => {
@@ -563,6 +581,7 @@ export default function WidgetPage({
   }, [muteForPrivacy, postToParent]);
 
   const endSession = useCallback(async () => {
+    replyAbortRef.current?.abort();
     const activeSessionId = sessionIdRef.current;
     intentionalStopRef.current = true;
     voiceStartingRef.current = false;

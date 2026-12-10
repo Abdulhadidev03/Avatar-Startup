@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, useCallback } from "react";
 import { createClient, AnamEvent } from "@anam-ai/js-sdk";
 import type { AnamClient } from "@anam-ai/js-sdk";
 import { useRouter } from "next/navigation";
+import { pickOpener, speakBrainReply, warmBrain, type BrainMessage } from "@/lib/brain-client";
 import { Icon } from "../../dashboard-icons";
 import { AvatarPortrait, StatusBadge } from "../../dashboard-ui";
 import { avatars, type AgentProfile, type Conversation } from "../../mock-data";
@@ -393,6 +394,8 @@ export function AgentWorkspace({ agent: initialAgent, conversations: initialConv
       }
       const { sessionToken, sessionId } = await res.json();
       testSessionIdRef.current = sessionId;
+      warmBrain(sessionId);
+      const history: BrainMessage[] = [];
 
       const anam = createClient(sessionToken);
       anamRef.current = anam;
@@ -420,15 +423,8 @@ export function AgentWorkspace({ agent: initialAgent, conversations: initialConv
         const sid = testSessionIdRef.current;
         if (!sid) return;
         try {
-          const brainRes = await fetch("/api/brain", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ sessionId: sid, userText: text }),
-          });
-          if (brainRes.ok) {
-            const { replyText } = await brainRes.json();
-            if (replyText?.trim()) anam.talk(replyText);
-          }
+          // The avatar acknowledges straight away; the answer follows as it's written.
+          await speakBrainReply({ sessionId: sid, userText: text, history }, { avatar: anam, opener: pickOpener(text) });
         } catch { /* non-fatal */ }
       });
 
