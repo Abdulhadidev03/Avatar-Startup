@@ -45,15 +45,15 @@ const VOICES = {
 } as const;
 
 export const avatarLibrary: readonly LibraryAvatar[] = [
-  { slug: "sarah", name: "Sarah", role: "Sales partner", style: "Realistic", ...media("sarah"), anamAvatarId: "ec159d73-586b-4097-9f15-39cd89d105ff", voiceId: VOICES.gemma },
-  { slug: "adam", name: "Adam", role: "Sales consultant", style: "Realistic", ...media("adam"), anamAvatarId: "69089537-0185-4d8c-9ab2-dc1c5bebad07", voiceId: VOICES.cooper },
-  { slug: "grace", name: "Grace", role: "Customer care", style: "Realistic", ...media("grace"), anamAvatarId: "ce221913-9791-4407-9088-590a1d179e7c", voiceId: VOICES.michelle },
-  { slug: "tomas", name: "Tomas", role: "Senior advisor", style: "Realistic", ...media("tomas"), anamAvatarId: "8b8d7ede-9541-4124-8729-54785721d4e6", voiceId: VOICES.carl },
-  { slug: "isabel", name: "Isabel", role: "Product guide", style: "Realistic", ...media("isabel"), anamAvatarId: "af4a18c7-9068-4cc2-a2b1-3215a820cc28", voiceId: VOICES.rachel },
-  { slug: "kenji", name: "Kenji", role: "Product specialist", style: "Realistic", ...media("kenji"), anamAvatarId: "a1400cb0-e055-4cd4-8624-e21f2914aee0", voiceId: VOICES.cole },
-  { slug: "sarah-animated", name: "Sarah", role: "Animated", style: "Animated", ...media("sarah-animated"), anamAvatarId: "fa870cdf-9a78-4f04-a4b6-172d6915aea0", voiceId: VOICES.gemma },
-  { slug: "sarah-cartoon", name: "Sarah", role: "Cartoon", style: "Cartoon", ...media("sarah-cartoon"), anamAvatarId: "7e81289f-1a3e-4737-953f-895971fadee8", voiceId: VOICES.gemma },
-  { slug: "rumi", name: "Rumi", role: "Character", style: "Character", ...media("rumi"), anamAvatarId: "28a0f3a1-9f0a-4a06-a4c3-a6bc49c4802a", voiceId: VOICES.corey },
+  { slug: "sarah", name: "Sarah", role: "Sales partner", style: "Realistic", ...media("sarah"), anamAvatarId: "b52f072b-84c6-4d8f-aca5-1a26b9e39589", voiceId: VOICES.gemma },
+  { slug: "adam", name: "Adam", role: "Sales consultant", style: "Realistic", ...media("adam"), anamAvatarId: "2998b941-20e0-4f7a-af8a-00246341945a", voiceId: VOICES.cooper },
+  { slug: "grace", name: "Grace", role: "Customer care", style: "Realistic", ...media("grace"), anamAvatarId: "7793d53c-d013-46ab-b55b-d4e4aac42cd9", voiceId: VOICES.michelle },
+  { slug: "tomas", name: "Tomas", role: "Senior advisor", style: "Realistic", ...media("tomas"), anamAvatarId: "303a3670-398b-4ceb-92a6-56b2f35c7282", voiceId: VOICES.carl },
+  { slug: "isabel", name: "Isabel", role: "Product guide", style: "Realistic", ...media("isabel"), anamAvatarId: "de7cfce9-19c1-4ed8-b536-7752b0c8d63d", voiceId: VOICES.rachel },
+  { slug: "kenji", name: "Kenji", role: "Product specialist", style: "Realistic", ...media("kenji"), anamAvatarId: "bb0524fd-8cfa-419e-a85f-d69c3f702c58", voiceId: VOICES.cole },
+  { slug: "sarah-animated", name: "Sarah", role: "Animated", style: "Animated", ...media("sarah-animated"), anamAvatarId: "0b23c932-2138-47ed-a879-b643d573ccc2", voiceId: VOICES.gemma },
+  { slug: "sarah-cartoon", name: "Sarah", role: "Cartoon", style: "Cartoon", ...media("sarah-cartoon"), anamAvatarId: "65d7d970-c226-4491-a455-f54a36d6d5fc", voiceId: VOICES.gemma },
+  { slug: "rumi", name: "Rumi", role: "Character", style: "Character", ...media("rumi"), anamAvatarId: "99821f58-6cd9-4943-9b67-88ef1522660b", voiceId: VOICES.corey },
 ];
 
 export function libraryAvatar(slug: string | null | undefined): LibraryAvatar | undefined {

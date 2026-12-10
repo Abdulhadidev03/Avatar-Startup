@@ -35,7 +35,7 @@ async function anamGet<T>(path: string, apiKey: string): Promise<T | null> {
  * Used whenever an agent has no usable avatar, so a fallback never lands on
  * one of Anam's stock avatars.
  */
-export const RUHANA_DEFAULT_AVATAR_ID = "ec159d73-586b-4097-9f15-39cd89d105ff";
+export const RUHANA_DEFAULT_AVATAR_ID = "b52f072b-84c6-4d8f-aca5-1a26b9e39589";
 
 /** True for avatars our own organisation created, false for Anam's stock library. */
 export function isOwnAvatar(avatar?: { createdByOrganizationId?: string | null } | null): boolean {
@@ -62,7 +62,9 @@ export function pickFallbackAvatarId(
 }
 
 export async function listAnamAvatars(apiKey: string): Promise<AnamAvatar[]> {
-  const payload = await anamGet<unknown>("/avatars", apiKey);
+  // Anam lists 10 avatars per page by default, so ours could fall off the
+  // first page once the account has more.
+  const payload = await anamGet<unknown>("/avatars?perPage=100", apiKey);
   if (Array.isArray(payload)) return payload as AnamAvatar[];
   const record = payload as { data?: unknown; avatars?: unknown } | null;
   if (Array.isArray(record?.data)) return record.data as AnamAvatar[];
